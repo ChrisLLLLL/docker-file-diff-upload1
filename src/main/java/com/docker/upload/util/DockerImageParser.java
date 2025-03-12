@@ -1,0 +1,350 @@
+package com.docker.upload.util;
+
+import com.docker.upload.model.DockerImage;
+import com.docker.upload.model.DockerLayer;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.apache.commons.compress.archivers.tar.TarArchiveEntry;
+import org.apache.commons.compress.archivers.tar.TarArchiveInputStream;
+import org.apache.commons.io.FileUtils;
+import org.apache.commons.io.IOUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.io.*;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * 解析Docker镜像tar包的工具类
+ */
+public class DockerImageParser {
+    private static final Logger logger = LoggerFactory.getLogger(DockerImageParser.class);
+    private static final ObjectMapper objectMapper = new ObjectMapper();
+
+    /**
+     * 解析Docker镜像tar文件
+     *
+     * @param imageTarFile Docker镜像tar文件
+     * @param workDir 工作目录，用于解压文件
+     * @return 解析后的Docker镜像对象
+     * @throws IOException 如果解析过程中发生IO错误
+     */
+    public static DockerImage parseImageTar(File imageTarFile, File workDir) throws IOException {
+        logger.info("开始解析Docker镜像: {}", imageTarFile.getAbsolutePath());
+        
+        if (!workDir.exists()) {
+            workDir.mkdirs();
+        }
+        
+        DockerImage dockerImage = new DockerImage();
+        
+        try (TarArchiveInputStream tarInput = new TarArchiveInputStream(
+                new BufferedInputStream(new FileInputStream(imageTarFile)))) {
+            
+            TarArchiveEntry entry;
+            while ((entry = tarInput.getNextTarEntry()) != null) {
+                if (!tarInput.canReadEntryData(entry)) {
+                    logger.warn("无法读取条目: {}", entry.getName());
+                    continue;
+                }
+                
+                String entryName = entry.getName();
+                logger.debug("处理tar条目: {}", entryName);
+                
+                // 处理manifest.json
+                if (entryName.equals("manifest.json")) {
+                    File manifestFile = new File(workDir, "manifest.json");
+                    extractFile(tarInput, manifestFile);
+                    dockerImage.setManifestFile(manifestFile);
+                    parseManifest(manifestFile, dockerImage);
+                } 
+                // 处理配置文件(通常是<image-id>.json)
+                else if (entryName.endsWith(".json") && !entryName.equals("manifest.json")) {
+                    File configFile = new File(workDir, entryName);
+                    extractFile(tarInput, configFile);
+                    dockerImage.setConfigFile(configFile);
+                    parseConfig(configFile, dockerImage);
+                } 
+                // 处理层文件(通常是<layer-id>/layer.tar)
+                else if (entryName.endsWith("/layer.tar")) {
+                    String layerId = entryName.substring(0, entryName.indexOf("/"));
+                    File layerDir = new File(workDir, layerId);
+                    if (!layerDir.exists()) {
+                        layerDir.mkdirs();
+                    }
+                    
+                    File layerTarFile = new File(layerDir, "layer.tar");
+                    extractFile(tarInput, layerTarFile);
+                    
+                    DockerLayer layer = new DockerLayer();
+                    layer.setId(layerId);
+                    layer.setLayerTarFile(layerTarFile);
+                    layer.setSize(layerTarFile.length());
+                    
+                    dockerImage.addLayer(layer);
+                }
+            }
+        }
+        
+        // 链接层的父子关系
+        linkLayerParentIds(dockerImage);
+        
+        logger.info("Docker镜像解析完成: {} ({} 层)", 
+                dockerImage.getName() + ":" + dockerImage.getTag(), 
+                dockerImage.getLayers().size());
+        
+        return dockerImage;
+    }
+
+    /**
+     * 解析包含多个Docker镜像的tar文件
+     *
+     * @param imageTarFile Docker镜像tar文件
+     * @param workDir 工作目录，用于解压文件
+     * @return 解析后的Docker镜像对象列表
+     * @throws IOException 如果解析过程中发生IO错误
+     */
+    public static List<DockerImage> parseMultiImageTar(File imageTarFile, File workDir) throws IOException {
+        logger.info("开始解析Docker镜像包: {}", imageTarFile.getAbsolutePath());
+        
+        if (!workDir.exists()) {
+            workDir.mkdirs();
+        }
+        
+        // 清空工作目录
+        FileUtils.cleanDirectory(workDir);
+        
+        // 提取所有文件
+        try (TarArchiveInputStream tarInput = new TarArchiveInputStream(
+                new BufferedInputStream(new FileInputStream(imageTarFile)))) {
+            
+            TarArchiveEntry entry;
+            while ((entry = tarInput.getNextTarEntry()) != null) {
+                if (!tarInput.canReadEntryData(entry)) {
+                    logger.warn("无法读取条目: {}", entry.getName());
+                    continue;
+                }
+                
+                String entryName = entry.getName();
+                logger.debug("提取tar条目: {}", entryName);
+                
+                File outputFile = new File(workDir, entryName);
+                if (entry.isDirectory()) {
+                    if (!outputFile.exists()) {
+                        outputFile.mkdirs();
+                    }
+                } else {
+                    // 确保父目录存在
+                    File parent = outputFile.getParentFile();
+                    if (!parent.exists()) {
+                        parent.mkdirs();
+                    }
+                    
+                    extractFile(tarInput, outputFile);
+                }
+            }
+        }
+        
+        // 解析manifest.json文件，获取所有镜像信息
+        File manifestFile = new File(workDir, "manifest.json");
+        if (!manifestFile.exists()) {
+            throw new IOException("manifest.json文件不存在，无法解析镜像");
+        }
+        
+        List<DockerImage> images = new ArrayList<>();
+        JsonNode rootNode = objectMapper.readTree(manifestFile);
+        
+        if (rootNode.isArray()) {
+            for (JsonNode manifestNode : rootNode) {
+                DockerImage image = new DockerImage();
+                image.setManifestFile(manifestFile);
+                
+                // 设置仓库信息
+                if (manifestNode.has("RepoTags") && manifestNode.get("RepoTags").isArray()) {
+                    JsonNode repoTags = manifestNode.get("RepoTags");
+                    List<String> repositories = new ArrayList<>();
+                    
+                    for (JsonNode repoTag : repoTags) {
+                        String repoTagStr = repoTag.asText();
+                        repositories.add(repoTagStr);
+                        
+                        // 设置第一个作为默认的名称和标签
+                        if (image.getName() == null && image.getTag() == null) {
+                            int colonIndex = repoTagStr.lastIndexOf(":");
+                            if (colonIndex > 0) {
+                                image.setName(repoTagStr.substring(0, colonIndex));
+                                image.setTag(repoTagStr.substring(colonIndex + 1));
+                            }
+                        }
+                    }
+                    
+                    image.setRepositories(repositories);
+                }
+                
+                // 设置配置文件
+                if (manifestNode.has("Config")) {
+                    String configFilename = manifestNode.get("Config").asText();
+                    File configFile = new File(workDir, configFilename);
+                    if (configFile.exists()) {
+                        image.setConfigFile(configFile);
+                        if (configFilename.endsWith(".json")) {
+                            image.setId(configFilename.substring(0, configFilename.length() - 5));
+                        }
+                        parseConfig(configFile, image);
+                    }
+                }
+                
+                // 处理层
+                if (manifestNode.has("Layers") && manifestNode.get("Layers").isArray()) {
+                    JsonNode layersNode = manifestNode.get("Layers");
+                    for (JsonNode layerNode : layersNode) {
+                        String layerPath = layerNode.asText();
+                        // 格式通常是: <layer-id>/layer.tar
+                        int slashIndex = layerPath.indexOf("/");
+                        if (slashIndex > 0) {
+                            String layerId = layerPath.substring(0, slashIndex);
+                            File layerDir = new File(workDir, layerId);
+                            File layerTarFile = new File(layerDir, "layer.tar");
+                            
+                            if (layerTarFile.exists()) {
+                                DockerLayer layer = new DockerLayer();
+                                layer.setId(layerId);
+                                layer.setLayerTarFile(layerTarFile);
+                                layer.setSize(layerTarFile.length());
+                                
+                                image.addLayer(layer);
+                            } else {
+                                logger.warn("层文件不存在: {}", layerTarFile.getAbsolutePath());
+                            }
+                        }
+                    }
+                }
+                
+                // 链接层的父子关系
+                linkLayerParentIds(image);
+                
+                if (image.getLayers().size() > 0) {
+                    images.add(image);
+                    logger.info("解析到镜像: {} ({} 层)", 
+                            image.getName() + ":" + image.getTag(), 
+                            image.getLayers().size());
+                }
+            }
+        }
+        
+        return images;
+    }
+
+    /**
+     * 从tar流中提取文件
+     */
+    private static void extractFile(TarArchiveInputStream tarInput, File outputFile) throws IOException {
+        // 确保父目录存在
+        File parent = outputFile.getParentFile();
+        if (!parent.exists()) {
+            parent.mkdirs();
+        }
+        
+        try (FileOutputStream fos = new FileOutputStream(outputFile)) {
+            IOUtils.copy(tarInput, fos);
+        }
+    }
+
+    /**
+     * 解析manifest.json文件
+     */
+    private static void parseManifest(File manifestFile, DockerImage dockerImage) throws IOException {
+        JsonNode rootNode = objectMapper.readTree(manifestFile);
+        
+        if (rootNode.isArray() && rootNode.size() > 0) {
+            JsonNode firstManifest = rootNode.get(0);
+            
+            // 获取仓库信息
+            if (firstManifest.has("RepoTags") && firstManifest.get("RepoTags").isArray()) {
+                JsonNode repoTags = firstManifest.get("RepoTags");
+                List<String> repositories = new ArrayList<>();
+                
+                for (JsonNode repoTag : repoTags) {
+                    String repoTagStr = repoTag.asText();
+                    repositories.add(repoTagStr);
+                    
+                    // 设置第一个作为默认的名称和标签
+                    if (dockerImage.getName() == null && dockerImage.getTag() == null) {
+                        int colonIndex = repoTagStr.lastIndexOf(":");
+                        if (colonIndex > 0) {
+                            dockerImage.setName(repoTagStr.substring(0, colonIndex));
+                            dockerImage.setTag(repoTagStr.substring(colonIndex + 1));
+                        }
+                    }
+                }
+                
+                dockerImage.setRepositories(repositories);
+            }
+            
+            // 设置配置文件名称（通常就是镜像ID）
+            if (firstManifest.has("Config")) {
+                String configFilename = firstManifest.get("Config").asText();
+                if (configFilename.endsWith(".json")) {
+                    dockerImage.setId(configFilename.substring(0, configFilename.length() - 5));
+                }
+            }
+            
+            // 收集层ID
+            if (firstManifest.has("Layers") && firstManifest.get("Layers").isArray()) {
+                JsonNode layersNode = firstManifest.get("Layers");
+                for (JsonNode layerNode : layersNode) {
+                    String layerPath = layerNode.asText();
+                    // 格式通常是: <layer-id>/layer.tar
+                    int slashIndex = layerPath.indexOf("/");
+                    if (slashIndex > 0) {
+                        String layerId = layerPath.substring(0, slashIndex);
+                        // 确保这个层已经被解析出来
+                        boolean found = false;
+                        for (DockerLayer layer : dockerImage.getLayers()) {
+                            if (layer.getId().equals(layerId)) {
+                                found = true;
+                                break;
+                            }
+                        }
+                        
+                        if (!found) {
+                            logger.warn("在镜像中找不到层: {}", layerId);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * 解析配置文件，设置父层关系
+     */
+    private static void parseConfig(File configFile, DockerImage dockerImage) throws IOException {
+        JsonNode rootNode = objectMapper.readTree(configFile);
+        
+        // 如果配置有历史记录，可以用于设置层的父子关系
+        if (rootNode.has("history") && rootNode.get("history").isArray()) {
+            // 处理历史记录...
+        }
+    }
+
+    /**
+     * 根据镜像配置链接层的父子关系
+     */
+    private static void linkLayerParentIds(DockerImage dockerImage) {
+        List<DockerLayer> layers = dockerImage.getLayers();
+        
+        // 如果有多个层，按顺序设置父子关系
+        for (int i = 1; i < layers.size(); i++) {
+            DockerLayer currentLayer = layers.get(i);
+            DockerLayer parentLayer = layers.get(i - 1);
+            currentLayer.setParentId(parentLayer.getId());
+        }
+    }
+} 
