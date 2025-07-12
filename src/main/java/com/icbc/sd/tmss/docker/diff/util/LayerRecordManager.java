@@ -37,37 +37,17 @@ public class LayerRecordManager {
      * 创建一个新的层记录管理器
      * 支持向后兼容：可以接受目录或文件
      * 
-     * @param fileOrDir 基础目录或记录文件
+     * @param dir 基础目录
      */
-    public LayerRecordManager(File fileOrDir) {
-        // 判断是文件还是目录
-        if (fileOrDir.isDirectory()) {
+    public LayerRecordManager(File dir) {
             // 如果是目录，使用新的API
-            this.baseDir = fileOrDir;
+            this.baseDir = dir;
             this.layersDir = new File(baseDir, "layers");
             this.versionsDir = new File(baseDir, "versions");
             this.currentVersionFile = new File(baseDir, "current_version");
-            
             initializeDirectories();
             loadCurrentVersion();
             loadRecords();
-        } else {
-            // 如果是文件，使用兼容模式
-            this.baseDir = fileOrDir.getParentFile();
-            this.layersDir = new File(baseDir, "layers");
-            this.versionsDir = new File(baseDir, "versions");
-            this.currentVersionFile = new File(baseDir, "current_version");
-            
-            initializeDirectories();
-            loadCurrentVersion();
-            
-            // 兼容模式：如果旧的记录文件存在，则加载它
-            if (fileOrDir.exists()) {
-                loadOldRecords(fileOrDir);
-            } else {
-                loadRecords();
-            }
-        }
     }
     
     /**
@@ -141,7 +121,7 @@ public class LayerRecordManager {
                 if (versionRecord.getLayerRecords() != null) {
                     for (LayerRecord record : versionRecord.getLayerRecords()) {
                         if (record.getFingerprint() != null) {
-                            layerRecords.put(record.getFingerprint(), record);
+                            layerRecords.put(record.getId(), record);
                         }
                     }
                 }
@@ -233,19 +213,19 @@ public class LayerRecordManager {
      * 处理单个层 - 移动到公共目录
      */
     private LayerRecord processLayer(DockerLayer layer) throws IOException {
-        String fingerprint = layer.getFingerprint();
-        File layerFile = new File(layersDir, fingerprint);
+        String layerId = layer.getId();
+        File layerFile = new File(layersDir, layerId);
         
         // 如果公共目录中没有该层，则移动过去
-        if (!layerFile.exists() && layer.getLayerTarFile() != null && layer.getLayerTarFile().exists()) {
-            Files.copy(layer.getLayerTarFile().toPath(), layerFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
+        if (!layerFile.exists() && layer.getLayerFile() != null && layer.getLayerFile().exists()) {
+            Files.copy(layer.getLayerFile().toPath(), layerFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
             logger.debug("层 {} 已移动到公共目录: {}", layer.getId(), layerFile.getAbsolutePath());
         }
         
         // 创建或更新层记录
         LayerRecord record = new LayerRecord();
         record.setId(layer.getId());
-        record.setFingerprint(fingerprint);
+        record.setFingerprint(layer.getFingerprint());
         record.setSize(layer.getSize());
         record.setLastUpdated(System.currentTimeMillis());
         record.setStoragePath(layerFile.getAbsolutePath());
@@ -377,24 +357,27 @@ public class LayerRecordManager {
      * 添加或更新层记录
      */
     public void addLayerRecord(DockerLayer layer) {
-        if (layer.getFingerprint() == null) {
-            try {
-                layer.calculateFingerprint();
-            } catch (IOException e) {
-                logger.error("计算层指纹失败: {}", e.getMessage());
-                return;
-            }
-        }
-        
-        LayerRecord record = layerRecords.get(layer.getFingerprint());
+        LayerRecord record = layerRecords.get(layer.getId());
         if (record == null) {
-            record = new LayerRecord();
+            // 如果是新层，处理层文件（复制到公共目录）
+            try {
+                record = processLayer(layer);
+                logger.debug("新层 {} 已处理并添加到公共目录", layer.getId());
+            } catch (IOException e) {
+                logger.warn("处理层文件失败，使用基本记录: {}", e.getMessage());
+                record = new LayerRecord();
+                record.setId(layer.getId());
+                record.setFingerprint(layer.getFingerprint());
+                record.setSize(layer.getSize());
+                record.setLastUpdated(System.currentTimeMillis());
+            }
+        } else {
+            // 如果是已存在的层，只更新记录信息
+            record.setId(layer.getId());
+            record.setFingerprint(layer.getFingerprint());
+            record.setSize(layer.getSize());
+            record.setLastUpdated(System.currentTimeMillis());
         }
-        
-        record.setId(layer.getId());
-        record.setFingerprint(layer.getFingerprint());
-        record.setSize(layer.getSize());
-        record.setLastUpdated(System.currentTimeMillis());
         
         layerRecords.put(layer.getFingerprint(), record);
     }

@@ -1,9 +1,0 @@
-com/icbc/sd/tmss/docker/diff/model/DockerLayer.class
-com/icbc/sd/tmss/docker/diff/util/LayerRecordManager$VersionRecord.class
-com/icbc/sd/tmss/docker/diff/util/DockerImageParser.class
-com/icbc/sd/tmss/docker/diff/util/DockerLayerExporter.class
-com/icbc/sd/tmss/docker/diff/util/LayerRecordManager.class
-com/icbc/sd/tmss/docker/diff/DockerImageDiff.class
-com/icbc/sd/tmss/docker/diff/util/LayerRecordManager$LayerRecordSet.class
-com/icbc/sd/tmss/docker/diff/util/LayerRecordManager$LayerRecord.class
-com/icbc/sd/tmss/docker/diff/model/DockerImage.class

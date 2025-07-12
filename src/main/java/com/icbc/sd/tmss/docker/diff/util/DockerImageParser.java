@@ -210,6 +210,7 @@ public class DockerImageParser {
                             if (layerTarFile.exists()) {
                                 DockerLayer layer = new DockerLayer();
                                 layer.setId(layerId);
+                                layer.setLayerFile(layerDir);
                                 layer.setLayerTarFile(layerTarFile);
                                 layer.setSize(layerTarFile.length());
                                 

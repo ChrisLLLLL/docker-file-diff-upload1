@@ -1,6 +1,0 @@
-/Users/shiqimeng/Documents/Projects/ai/docker-file-diff-upload/src/main/java/com/icbc/sd/tmss/docker/diff/DockerImageDiff.java
-/Users/shiqimeng/Documents/Projects/ai/docker-file-diff-upload/src/main/java/com/icbc/sd/tmss/docker/diff/model/DockerImage.java
-/Users/shiqimeng/Documents/Projects/ai/docker-file-diff-upload/src/main/java/com/icbc/sd/tmss/docker/diff/model/DockerLayer.java
-/Users/shiqimeng/Documents/Projects/ai/docker-file-diff-upload/src/main/java/com/icbc/sd/tmss/docker/diff/util/DockerImageParser.java
-/Users/shiqimeng/Documents/Projects/ai/docker-file-diff-upload/src/main/java/com/icbc/sd/tmss/docker/diff/util/DockerLayerExporter.java
-/Users/shiqimeng/Documents/Projects/ai/docker-file-diff-upload/src/main/java/com/icbc/sd/tmss/docker/diff/util/LayerRecordManager.java

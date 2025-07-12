@@ -29,9 +29,6 @@ public class DockerImageDiff {
                 workDir.mkdirs();
             }
             
-            // 本地记录文件
-            File localRecordFile = new File(WORK_DIR, "local_layers.json");
-            
             // 解析Docker镜像
             File imageTarFile = new File(imageTarPath);
             if (!imageTarFile.exists() || !imageTarFile.isFile()) {
@@ -58,7 +55,7 @@ public class DockerImageDiff {
             
             // 导出层
             System.out.println("正在准备导出镜像层...");
-            DockerLayerExporter exporter = new DockerLayerExporter(exportDir, localRecordFile);
+            DockerLayerExporter exporter = new DockerLayerExporter(exportDir);
             
             File exportedDir;
             if (dockerImages.size() == 1) {

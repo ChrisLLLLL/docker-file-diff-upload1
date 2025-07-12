@@ -1,0 +1,74 @@
+{
+  "version" : 1,
+  "imageId" : "updated",
+  "imageTag" : "current",
+  "layerRecords" : [ {
+    "id" : "8835a92c939ae7aeaed6f741181a3c49a8337fd8770d363d694433ee31f1ed20",
+    "fingerprint" : "62f0b04065b57d1c80eb95782732cf1deafa4dbb7fa7985d122df1945d499c97",
+    "size" : 2560,
+    "lastUpdated" : 1752308206370,
+    "storagePath" : "/Users/shiqimeng/Downloads/docker-file-diff-record/layers/8835a92c939ae7aeaed6f741181a3c49a8337fd8770d363d694433ee31f1ed20"
+  }, {
+    "id" : "8d0e5c4ef96cdde8d8b194ed3947fabb03ec7b01ce02f2754f821070c28a8228",
+    "fingerprint" : "cd64649d05a54c1282722562fb6f7cdb5ad914703596955fc1d75db096ba20ca",
+    "size" : 881152,
+    "lastUpdated" : 1752308212336,
+    "storagePath" : "/Users/shiqimeng/Downloads/docker-file-diff-record/layers/8d0e5c4ef96cdde8d8b194ed3947fabb03ec7b01ce02f2754f821070c28a8228"
+  }, {
+    "id" : "da67dbd729db4dc06ce02378a44a71e55d3ef7a4056943558c548196e3fc66af",
+    "fingerprint" : "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size" : 0,
+    "lastUpdated" : 1752308208310,
+    "storagePath" : "/Users/shiqimeng/Downloads/docker-file-diff-record/layers/da67dbd729db4dc06ce02378a44a71e55d3ef7a4056943558c548196e3fc66af"
+  }, {
+    "id" : "869f29dfedfd641c7dfcf3bac005110ec8f85671cbad69697988298238b609ca",
+    "fingerprint" : "d4a718d3739e2066f835ae65c29d196d24b1ba11f8397089070dec03f9d626bd",
+    "size" : 6022656,
+    "lastUpdated" : 1752308209604,
+    "storagePath" : "/Users/shiqimeng/Downloads/docker-file-diff-record/layers/869f29dfedfd641c7dfcf3bac005110ec8f85671cbad69697988298238b609ca"
+  }, {
+    "id" : "eeabe5610f3faa177849e0a629df98c242e20de175f633691fcafc5628694c87",
+    "fingerprint" : "190df7d767db2a2fdb203d43b8df426b2ad4ed695f7e8b7d5090f4961eb715cb",
+    "size" : 205925888,
+    "lastUpdated" : 1752308208939,
+    "storagePath" : "/Users/shiqimeng/Downloads/docker-file-diff-record/layers/eeabe5610f3faa177849e0a629df98c242e20de175f633691fcafc5628694c87"
+  }, {
+    "id" : "9c30cb9455afe3b07b745e3f3dbd7ac17fb9e7262857f33525cd32ebf3580b8e",
+    "fingerprint" : "bd86a283b431ade5653db7b13e47457953343e0160635e92becdbafe3ab5fd71",
+    "size" : 5297664,
+    "lastUpdated" : 1752308210294,
+    "storagePath" : "/Users/shiqimeng/Downloads/docker-file-diff-record/layers/9c30cb9455afe3b07b745e3f3dbd7ac17fb9e7262857f33525cd32ebf3580b8e"
+  }, {
+    "id" : "753618002582c796e893fe3b7f5602bf1f81c9464f99449de959468b7cf5efaa",
+    "fingerprint" : "c6e54de61c32daeba8f8bddf6149283bcef81f3912a7f5a3c550edb6257c76f0",
+    "size" : 172038656,
+    "lastUpdated" : 1752308197103,
+    "storagePath" : "/Users/shiqimeng/Downloads/docker-file-diff-record/layers/753618002582c796e893fe3b7f5602bf1f81c9464f99449de959468b7cf5efaa"
+  }, {
+    "id" : "88ebdcad49e3f76bb6becc4c3a69ce7cacd9c449d85e41217b4f851934d8b83b",
+    "fingerprint" : "6449f55052824c84f363c89914e8e7e7590bef9b192d9b78ac89554c85dbb9d2",
+    "size" : 35616256,
+    "lastUpdated" : 1752308207654,
+    "storagePath" : "/Users/shiqimeng/Downloads/docker-file-diff-record/layers/88ebdcad49e3f76bb6becc4c3a69ce7cacd9c449d85e41217b4f851934d8b83b"
+  }, {
+    "id" : "072d5368d262ff586073cd8a0921be1b6fa90ed91a100def9d787655f6a47b5b",
+    "fingerprint" : "876c9d57a63995d512382c8cc98af10a8c229aa744cd668414cfcc9f78ce5d20",
+    "size" : 13824,
+    "lastUpdated" : 1752308213112,
+    "storagePath" : "/Users/shiqimeng/Downloads/docker-file-diff-record/layers/072d5368d262ff586073cd8a0921be1b6fa90ed91a100def9d787655f6a47b5b"
+  }, {
+    "id" : "1a196abcb93117429cab6cb86bd3c746b8b8b80b9744b7cb472687fdbb404ebc",
+    "fingerprint" : "5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef",
+    "size" : 1024,
+    "lastUpdated" : 1752308207021,
+    "storagePath" : "/Users/shiqimeng/Downloads/docker-file-diff-record/layers/1a196abcb93117429cab6cb86bd3c746b8b8b80b9744b7cb472687fdbb404ebc"
+  }, {
+    "id" : "fb6f156399d6f0570109660cc925ebb6560c9ca091e4243b35166945b609786f",
+    "fingerprint" : "646d54301c6ddb204a04e005f5484897b84cc16558fdaa6e31fb03e0e56d35e9",
+    "size" : 184759296,
+    "lastUpdated" : 1752308205705,
+    "storagePath" : "/Users/shiqimeng/Downloads/docker-file-diff-record/layers/fb6f156399d6f0570109660cc925ebb6560c9ca091e4243b35166945b609786f"
+  } ],
+  "createdTime" : 1752308213713,
+  "newLayersCount" : 11
+}
