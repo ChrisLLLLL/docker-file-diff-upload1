@@ -1,9 +1,9 @@
 package com.icbc.sd.tmss.docker.diff;
 
 import com.icbc.sd.tmss.docker.diff.model.DockerImage;
-import com.icbc.sd.tmss.docker.diff.util.DockerImageParser;
-import com.icbc.sd.tmss.docker.diff.util.DockerLayerExporter;
-import com.icbc.sd.tmss.docker.diff.util.LayerRecordManager;
+import com.icbc.sd.tmss.docker.diff.parse.DockerImageParser;
+import com.icbc.sd.tmss.docker.diff.export.DockerLayerExporter;
+import com.icbc.sd.tmss.docker.diff.manager.LayerRecordManager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 

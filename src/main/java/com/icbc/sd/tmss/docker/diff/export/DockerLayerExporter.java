@@ -1,9 +1,11 @@
-package com.icbc.sd.tmss.docker.diff.util;
+package com.icbc.sd.tmss.docker.diff.export;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.icbc.sd.tmss.docker.diff.model.DockerImage;
 import com.icbc.sd.tmss.docker.diff.model.DockerLayer;
+import com.icbc.sd.tmss.docker.diff.manager.JarRecordManager;
+import com.icbc.sd.tmss.docker.diff.manager.LayerRecordManager;
 import org.apache.commons.io.FileUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -109,95 +111,18 @@ public class DockerLayerExporter {
         File configDest = new File(currentExportDir, new File(dockerImage.getConfigFile().getName()).getName());
         FileUtils.copyFile(dockerImage.getConfigFile(), configDest);
         
-        // 优化的JAR文件处理：统一管理JAR文件到公共目录
-        Map<String, Map<String, String>> allJarFingerprints = new HashMap<>();
-        
-        // 处理所有层的JAR文件（包括需要导出和已存在的层）
-        for (DockerLayer layer : dockerImage.getLayers()) {
-            // 分析层中的JAR文件并处理到公共目录
-            try {
-                Map<String, String> jarFingerprints = jarRecordManager.processLayerJars(layer.getLayerTarFile(), layer.getId());
-                if (!jarFingerprints.isEmpty()) {
-                    allJarFingerprints.put(layer.getId(), jarFingerprints);
-                    logger.info("在层 {} 中处理了 {} 个JAR文件", layer.getId(), jarFingerprints.size());
-                }
-            } catch (Exception e) {
-                logger.warn("处理层 {} 中的JAR文件时出错: {}", layer.getId(), e.getMessage());
-            }
-        }
-        
         // 复制需要导出的层文件
         for (DockerLayer layer : layersToExport) {
             logger.info("导出层: {}", layer.getId());
             
+            File layerExportDir = new File(currentExportDir,layer.getId());
+            
             // 复制层文件到导出目录
-            FileUtils.copyDirectory(layer.getLayerFile(), currentExportDir);
+            FileUtils.copyDirectory(layer.getLayerFile(), layerExportDir);
         }
-        
-        // 保存JAR记录
-        jarRecordManager.saveRecords();
-        
-        // 如果找到了JAR文件，创建JAR映射文件
-        if (!allJarFingerprints.isEmpty()) {
-            StringBuilder jarMappingInfo = new StringBuilder();
-            jarMappingInfo.append("# JAR文件到指纹的映射关系\n");
-            jarMappingInfo.append("# 格式: 层ID,JAR文件路径,指纹\n");
-            jarMappingInfo.append("# 注意: JAR文件已统一存储在公共jar目录中，按指纹去重\n");
-            
-            for (Map.Entry<String, Map<String, String>> entry : allJarFingerprints.entrySet()) {
-                String layerId = entry.getKey();
-                Map<String, String> jarFingerprints = entry.getValue();
-                
-                for (Map.Entry<String, String> jarEntry : jarFingerprints.entrySet()) {
-                    String jarPath = jarEntry.getKey();
-                    String fingerprint = jarEntry.getValue();
-                    
-                    jarMappingInfo.append(layerId).append(",")
-                            .append(jarPath).append(",")
-                            .append(fingerprint).append("\n");
-                }
-            }
-            
-            // 写入JAR映射文件到导出目录
-            File jarMappingFile = new File(currentExportDir, "jar_mapping.txt");
-            FileUtils.writeStringToFile(jarMappingFile, jarMappingInfo.toString(), StandardCharsets.UTF_8);
-            
-            // 写入JAR映射文件到主目录，用于全局引用
-            File globalJarMappingFile = new File(exportDir, "jar_mapping.txt");
-            FileUtils.writeStringToFile(globalJarMappingFile, jarMappingInfo.toString(), StandardCharsets.UTF_8);
-            
-            logger.info("创建了JAR映射文件，包含 {} 个层中的JAR文件，已统一存储到公共jar目录", allJarFingerprints.size());
-        }
-        
-        // 创建导出信息文件
-        String exportInfo = String.format(
-                "{\n  \"imageName\": \"%s\",\n  \"imageTag\": \"%s\",\n  \"imageId\": \"%s\",\n" +
-                        "  \"exportTime\": \"%s\",\n  \"totalLayers\": %d,\n  \"exportedLayers\": %d\n}",
-                dockerImage.getName(),
-                dockerImage.getTag(),
-                dockerImage.getId(),
-                new Date().toString(),
-                dockerImage.getLayers().size(),
-                layersToExport.size()
-        );
-        
-        File exportInfoFile = new File(currentExportDir, "export_info.json");
-        FileUtils.writeStringToFile(exportInfoFile, exportInfo, StandardCharsets.UTF_8);
         
         // 生成合并脚本
         generateMergeScript(currentExportDir, dockerImage);
-        
-        // 创建本地记录文件的副本，用于服务器端
-        File localRecordCopy = new File(currentExportDir, "local_layers.json");
-        FileUtils.copyFile(localRecordManager.getRecordFile(), localRecordCopy);
-        
-        // 创建JAR版本记录
-        try {
-            int jarVersion = jarRecordManager.createNewVersion(dockerImage, allJarFingerprints);
-            logger.info("创建了JAR版本 {} 用于镜像 {}", jarVersion, dockerImage.getName() + ":" + dockerImage.getTag());
-        } catch (Exception e) {
-            logger.warn("创建JAR版本时出错: {}", e.getMessage());
-        }
         
         logger.info("Docker镜像层导出完成，保存在: {}", currentExportDir.getAbsolutePath());
         return currentExportDir;

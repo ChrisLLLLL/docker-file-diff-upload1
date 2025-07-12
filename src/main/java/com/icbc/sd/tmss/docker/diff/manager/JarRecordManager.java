@@ -1,4 +1,4 @@
-package com.icbc.sd.tmss.docker.diff.util;
+package com.icbc.sd.tmss.docker.diff.manager;
 
 import com.icbc.sd.tmss.docker.diff.model.DockerImage;
 import com.fasterxml.jackson.databind.ObjectMapper;

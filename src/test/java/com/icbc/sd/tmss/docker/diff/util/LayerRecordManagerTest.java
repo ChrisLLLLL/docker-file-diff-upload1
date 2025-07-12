@@ -1,5 +1,6 @@
 package com.icbc.sd.tmss.docker.diff.util;
 
+import com.icbc.sd.tmss.docker.diff.manager.LayerRecordManager;
 import com.icbc.sd.tmss.docker.diff.model.DockerImage;
 import com.icbc.sd.tmss.docker.diff.model.DockerLayer;
 

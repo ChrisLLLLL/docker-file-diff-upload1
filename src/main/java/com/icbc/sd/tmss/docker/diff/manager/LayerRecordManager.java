@@ -1,9 +1,10 @@
-package com.icbc.sd.tmss.docker.diff.util;
+package com.icbc.sd.tmss.docker.diff.manager;
 
-import com.icbc.sd.tmss.docker.diff.model.DockerImage;
-import com.icbc.sd.tmss.docker.diff.model.DockerLayer;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
+import com.icbc.sd.tmss.docker.diff.model.DockerImage;
+import com.icbc.sd.tmss.docker.diff.model.DockerLayer;
+import org.apache.commons.io.FileUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -11,8 +12,6 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
 import java.util.*;
 
 /**
@@ -36,18 +35,18 @@ public class LayerRecordManager {
     /**
      * 创建一个新的层记录管理器
      * 支持向后兼容：可以接受目录或文件
-     * 
+     *
      * @param dir 基础目录
      */
     public LayerRecordManager(File dir) {
-            // 如果是目录，使用新的API
-            this.baseDir = dir;
-            this.layersDir = new File(baseDir, "layers");
-            this.versionsDir = new File(baseDir, "versions");
-            this.currentVersionFile = new File(baseDir, "current_version");
-            initializeDirectories();
-            loadCurrentVersion();
-            loadRecords();
+        // 如果是目录，使用新的API
+        this.baseDir = dir;
+        this.layersDir = new File(baseDir, "layers");
+        this.versionsDir = new File(baseDir, "versions");
+        this.currentVersionFile = new File(baseDir, "current_version");
+        initializeDirectories();
+        loadCurrentVersion();
+        loadRecords();
     }
     
     /**
@@ -218,7 +217,7 @@ public class LayerRecordManager {
         
         // 如果公共目录中没有该层，则移动过去
         if (!layerFile.exists() && layer.getLayerFile() != null && layer.getLayerFile().exists()) {
-            Files.copy(layer.getLayerFile().toPath(), layerFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            FileUtils.copyDirectory(layer.getLayerFile(), layerFile);
             logger.debug("层 {} 已移动到公共目录: {}", layer.getId(), layerFile.getAbsolutePath());
         }
         
@@ -506,7 +505,7 @@ public class LayerRecordManager {
     
     /**
      * 获取记录文件（兼容性方法）
-     * 
+     *
      * @return 记录文件
      */
     public File getRecordFile() {

@@ -1,4 +1,4 @@
-package com.icbc.sd.tmss.docker.diff.util;
+package com.icbc.sd.tmss.docker.diff.parse;
 
 import com.icbc.sd.tmss.docker.diff.model.DockerImage;
 import com.icbc.sd.tmss.docker.diff.model.DockerLayer;
