@@ -1,4 +1,4 @@
-package com.docker.upload.model;
+package com.icbc.sd.tmss.docker.diff.model;
 
 import java.io.File;
 import java.util.ArrayList;

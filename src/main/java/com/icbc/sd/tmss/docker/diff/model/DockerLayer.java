@@ -1,7 +1,8 @@
-package com.docker.upload.model;
+package com.icbc.sd.tmss.docker.diff.model;
 
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -10,14 +11,15 @@ import java.security.NoSuchAlgorithmException;
  * 表示Docker镜像的一个层
  */
 public class DockerLayer {
-    private String id;           // 层ID
-    private String parentId;     // 父层ID
-    private File layerTarFile;   // 层的tar文件
-    private long size;           // 层大小(字节)
-    private String fingerprint;  // 层内容指纹(SHA-256哈希值)
+    private String id; // 层ID
+    private String parentId; // 父层ID
+    private File layerTarFile; // 层的tar文件
+    private long size; // 层大小(字节)
+    private String fingerprint; // 层内容指纹(SHA-256哈希值)
     private boolean existsOnServer; // 该层是否已存在于服务器
 
-    public DockerLayer() {}
+    public DockerLayer() {
+    }
 
     public DockerLayer(String id, String parentId, File layerTarFile, long size) {
         this.id = id;
@@ -35,7 +37,7 @@ public class DockerLayer {
         if (layerTarFile == null || !layerTarFile.exists()) {
             throw new IOException("层文件不存在");
         }
-        
+
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
             try (FileInputStream fis = new FileInputStream(layerTarFile)) {
@@ -92,19 +94,19 @@ public class DockerLayer {
     public void setSize(long size) {
         this.size = size;
     }
-    
+
     public String getFingerprint() {
         return fingerprint;
     }
-    
+
     public void setFingerprint(String fingerprint) {
         this.fingerprint = fingerprint;
     }
-    
+
     public boolean isExistsOnServer() {
         return existsOnServer;
     }
-    
+
     public void setExistsOnServer(boolean existsOnServer) {
         this.existsOnServer = existsOnServer;
     }
@@ -119,4 +121,4 @@ public class DockerLayer {
                 ", existsOnServer=" + existsOnServer +
                 '}';
     }
-} 
+}

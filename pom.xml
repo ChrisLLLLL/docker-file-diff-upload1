@@ -9,8 +9,8 @@
     <version>1.0-SNAPSHOT</version>
 
     <properties>
-        <maven.compiler.source>11</maven.compiler.source>
-        <maven.compiler.target>11</maven.compiler.target>
+        <maven.compiler.source>8</maven.compiler.source>
+        <maven.compiler.target>8</maven.compiler.target>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
 
@@ -48,12 +48,6 @@
             <version>1.2.10</version>
         </dependency>
         
-        <!-- SSH客户端，用于上传文件 -->
-        <dependency>
-            <groupId>com.jcraft</groupId>
-            <artifactId>jsch</artifactId>
-            <version>0.1.55</version>
-        </dependency>
     </dependencies>
 
     <build>
@@ -65,7 +59,7 @@
                 <configuration>
                     <archive>
                         <manifest>
-                            <mainClass>com.docker.upload.DockerImageUploader</mainClass>
+                            <mainClass>com.icbc.sd.tmss.docker.diff.DockerImageUploader</mainClass>
                         </manifest>
                     </archive>
                     <descriptorRefs>

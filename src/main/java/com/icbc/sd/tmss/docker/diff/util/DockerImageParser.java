@@ -1,7 +1,7 @@
-package com.docker.upload.util;
+package com.icbc.sd.tmss.docker.diff.util;
 
-import com.docker.upload.model.DockerImage;
-import com.docker.upload.model.DockerLayer;
+import com.icbc.sd.tmss.docker.diff.model.DockerImage;
+import com.icbc.sd.tmss.docker.diff.model.DockerLayer;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.apache.commons.compress.archivers.tar.TarArchiveEntry;
@@ -12,13 +12,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.*;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 /**
  * 解析Docker镜像tar包的工具类

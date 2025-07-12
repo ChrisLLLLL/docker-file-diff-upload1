@@ -1,7 +1,7 @@
-package com.docker.upload.util;
+package com.icbc.sd.tmss.docker.diff.util;
 
-import com.docker.upload.model.DockerImage;
-import com.docker.upload.model.DockerLayer;
+import com.icbc.sd.tmss.docker.diff.model.DockerImage;
+import com.icbc.sd.tmss.docker.diff.model.DockerLayer;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import org.apache.commons.io.FileUtils;
