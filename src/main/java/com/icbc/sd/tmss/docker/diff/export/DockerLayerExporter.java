@@ -119,8 +119,8 @@ public class DockerLayerExporter {
 
             File layerExportDir = new File(currentExportDir, layer.getId());
             
-            jarRecordManager.processLayerJars(layer.getLayerTarFile(), layer.getId());
-
+            Map<String, String> stringStringMap = jarRecordManager.processLayerJars(layer.getLayerTarFile(), layer.getId());
+            
             // 复制层文件到导出目录
             FileUtils.copyDirectory(layer.getLayerFile(), layerExportDir);
         }
