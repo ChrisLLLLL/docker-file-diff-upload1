@@ -1,14 +1,16 @@
 package com.icbc.sd.tmss.docker.diff.manager;
 
-import com.icbc.sd.tmss.docker.diff.model.DockerImage;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
+import com.icbc.sd.tmss.docker.diff.model.DockerImage;
+import org.apache.commons.compress.archivers.tar.TarArchiveEntry;
+import org.apache.commons.compress.archivers.tar.TarArchiveInputStream;
+import org.apache.commons.io.FileUtils;
+import org.apache.commons.io.IOUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.io.File;
-import java.io.FileInputStream;
-import java.io.IOException;
+import java.io.*;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
@@ -28,6 +30,7 @@ public class JarRecordManager {
     // 目录结构
     private File baseDir;
     private File jarsDir;        // 公共JAR存储目录
+    private File tempDir;        // 公共JAR存储目录
     private File versionsDir;    // 版本记录目录
     private File currentVersionFile; // 当前版本文件
     
@@ -37,12 +40,13 @@ public class JarRecordManager {
     
     /**
      * 创建一个新的JAR记录管理器
-     * 
+     *
      * @param baseDir 基础目录
      */
     public JarRecordManager(File baseDir) {
         this.baseDir = baseDir;
         this.jarsDir = new File(baseDir, "jars");
+        this.tempDir = new File(new File(baseDir, "temps"), "jars");
         this.versionsDir = new File(baseDir, "jar_versions");
         this.currentVersionFile = new File(baseDir, "current_jar_version");
         initializeDirectories();
@@ -60,6 +64,9 @@ public class JarRecordManager {
             }
             if (!jarsDir.exists()) {
                 jarsDir.mkdirs();
+            }
+            if (!tempDir.exists()) {
+                tempDir.mkdirs();
             }
             if (!versionsDir.exists()) {
                 versionsDir.mkdirs();
@@ -162,50 +169,60 @@ public class JarRecordManager {
     
     /**
      * 处理层中的所有JAR文件
-     * 
+     *
      * @param layerTarFile 层tar文件
-     * @param layerId 层ID
+     * @param layerId      层ID
      * @return 处理的JAR文件映射
      */
     public Map<String, String> processLayerJars(File layerTarFile, String layerId) throws IOException {
         Map<String, String> jarFingerprints = new HashMap<>();
         
-        // 创建临时目录用于解压层文件
-        File tempDir = new File(System.getProperty("java.io.tmpdir"), "docker-layer-jars-" + System.currentTimeMillis());
-        tempDir.mkdirs();
-        
-        try {
-            // 解压层文件到临时目录
-            ProcessBuilder pb = new ProcessBuilder("tar", "-xf", layerTarFile.getAbsolutePath(), "-C", tempDir.getAbsolutePath());
-            Process process = pb.start();
-            int exitCode = process.waitFor();
+        try (TarArchiveInputStream tarInput = new TarArchiveInputStream(
+                new BufferedInputStream(new FileInputStream(layerTarFile)))) {
             
-            if (exitCode != 0) {
-                logger.warn("解压层文件失败，退出码: {}", exitCode);
-                return jarFingerprints;
-            }
-            
-            // 查找并处理所有JAR文件
-            List<JarRecord> newJarRecords = findAndProcessJarFiles(tempDir, layerId);
-            
-            // 将新记录添加到内存中
-            for (JarRecord record : newJarRecords) {
-                if (!jarRecords.containsKey(record.getFingerprint())) {
-                    jarRecords.put(record.getFingerprint(), record);
-                    logger.info("发现新JAR文件: {} ({})", record.getRelativePath(), record.getJarInfo());
+            TarArchiveEntry entry;
+            while ((entry = tarInput.getNextTarEntry()) != null) {
+                if (!tarInput.canReadEntryData(entry)) {
+                    logger.warn("无法读取条目: {}", entry.getName());
+                    continue;
                 }
-                jarFingerprints.put(record.getRelativePath(), record.getFingerprint());
+                String entryName = entry.getName();
+                logger.debug("处理tar条目: {}", entryName);
+                
+                if (!entryName.endsWith(".jar")) {
+                    continue;
+                }
+                
+                File tempJarFile = new File(tempDir, entryName);
+                extractFile(tarInput, tempJarFile);
+                String fingerprint = calculateFileFingerprint(tempJarFile);
+                
+                if (!hasJar(fingerprint)) {
+                    FileUtils.copyFile(tempJarFile, new File(jarsDir, fingerprint + ".jar"));
+                    continue;
+                }
+                
+                // 处理JAR文件
+                jarFingerprints.put(fingerprint, entryName);
+               
+                
             }
-            
-            logger.info("在层 {} 中处理了 {} 个JAR文件", layerId, newJarRecords.size());
-            return jarFingerprints;
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            logger.warn("解压层文件被中断", e);
-            return jarFingerprints;
-        } finally {
-            // 清理临时目录
-            deleteDirectory(tempDir);
+        }
+        return jarFingerprints;
+    }
+    
+    /**
+     * 从tar流中提取文件
+     */
+    private static void extractFile(TarArchiveInputStream tarInput, File outputFile) throws IOException {
+        // 确保父目录存在
+        File parent = outputFile.getParentFile();
+        if (!parent.exists()) {
+            parent.mkdirs();
+        }
+        
+        try (FileOutputStream fos = new FileOutputStream(outputFile)) {
+            IOUtils.copy(tarInput, fos);
         }
     }
     
@@ -278,7 +295,7 @@ public class JarRecordManager {
         currentVersion = newVersion;
         saveCurrentVersion();
         
-        logger.info("创建JAR版本 {}，包含 {} 个JAR文件，其中 {} 个是新的", 
+        logger.info("创建JAR版本 {}，包含 {} 个JAR文件，其中 {} 个是新的",
                 newVersion, jarRecords.size(), newJarsCount);
         
         return newVersion;
