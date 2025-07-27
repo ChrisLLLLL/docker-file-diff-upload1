@@ -46,6 +46,38 @@ public class DockerLayerExporter {
     }
 
     /**
+     * 导出Docker镜像
+     *
+     * @param dockerImage 要导出的Docker镜像
+     * @return 包含导出信息的目录
+     * @throws IOException 如果导出过程中发生IO错误
+     */
+    public void export(DockerImage dockerImage){
+        List<DockerImage> dockerImages = new ArrayList<>();
+        dockerImages.add(dockerImage);
+
+        export(dockerImages);
+    }
+
+    /**
+     * 导出Docker镜像
+     *
+     * @param dockerImage 要导出的Docker镜像
+     * @return 包含导出信息的目录
+     * @throws IOException 如果导出过程中发生IO错误
+     */
+    public void export(List<DockerImage> dockerImages){
+        for(DockerImage image:dockerImages){
+            List<DockerLayer> layers = image.getLayers();
+            
+
+
+
+        }        
+        
+    }
+
+    /**
      * 导出Docker镜像层
      *
      * @param dockerImage 要导出的Docker镜像

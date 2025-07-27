@@ -1,5 +1,6 @@
 package com.icbc.sd.tmss.docker.diff;
 
+import com.icbc.sd.tmss.docker.diff.export.DockerLayerExporter;
 import com.icbc.sd.tmss.docker.diff.manager.LayerRecordManager;
 import com.icbc.sd.tmss.docker.diff.model.DockerImage;
 import com.icbc.sd.tmss.docker.diff.parse.DockerImageParser;
@@ -47,15 +48,15 @@ public class DockerImageDiff {
                 System.out.println("- " + image.getName() + ":" + image.getTag() + " (ID: " + image.getId() + ", 层数: " + image.getLayers().size() + ")");
             }
             
-            for (DockerImage image : dockerImages) {
-                File manifestFile = image.getManifestFile();
-                File configFile = image.getConfigFile();
-                
-                
-                
-                
+            // 配置导出目录
+            File exportDir = new File(workDir.getParent());
+            if (!exportDir.exists()) {
+                exportDir.mkdirs();
             }
             
+            // 导出层
+            System.out.println("正在准备导出镜像层...");
+            DockerLayerExporter exporter = new DockerLayerExporter(exportDir);
             
         } catch (Exception e) {
             logger.error("处理Docker镜像时发生错误", e);
