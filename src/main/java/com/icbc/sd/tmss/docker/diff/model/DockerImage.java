@@ -20,6 +20,7 @@ public class DockerImage {
     
     private File manifestFile;            // manifest文件
     private File configFile;              // 配置文件
+    
     private DockerManifest manifest;      // manifest对象
     private DockerConfig dockerConfig;    // config对象
 
