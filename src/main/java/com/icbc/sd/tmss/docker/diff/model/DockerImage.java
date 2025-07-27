@@ -20,8 +20,8 @@ public class DockerImage {
     
     private File manifestFile;            // manifest文件
     private File configFile;              // 配置文件
-    
     private DockerManifest manifest;      // manifest对象
+    private DockerConfig dockerConfig;    // config对象
 
     public DockerImage() {
         this.layers = new ArrayList<>();
@@ -107,6 +107,14 @@ public class DockerImage {
 
     public void setManifest(DockerManifest manifest) {
         this.manifest = manifest;
+    }
+
+    public DockerConfig getDockerConfig() {
+        return dockerConfig;
+    }
+
+    public void setDockerConfig(DockerConfig dockerConfig) {
+        this.dockerConfig = dockerConfig;
     }
 
     @Override

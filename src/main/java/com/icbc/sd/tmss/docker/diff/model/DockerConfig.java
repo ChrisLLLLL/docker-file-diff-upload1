@@ -1,5 +1,6 @@
 package com.icbc.sd.tmss.docker.diff.model;
 
+import java.util.List;
 import java.util.Map;
 
 public class DockerConfig {
@@ -10,11 +11,11 @@ public class DockerConfig {
 
     private String os;
 
-    private Map<String, String> config;
+    private Map<String, Object> config;
 
-    private Map<String, String> history;
+    private List<Map<String, Object>> history;
 
-    private Map<String, String> rootfs;
+    private Map<String, Object> rootfs;
 
     public String getCreated() {
         return created;
@@ -40,30 +41,27 @@ public class DockerConfig {
         this.os = os;
     }
 
-    public Map<String, String> getConfig() {
+    public Map<String, Object> getConfig() {
         return config;
     }
 
-    public void setConfig(Map<String, String> config) {
+    public void setConfig(Map<String, Object> config) {
         this.config = config;
     }
 
-    public Map<String, String> getHistory() {
+    public List<Map<String, Object>> getHistory() {
         return history;
     }
 
-    public void setHistory(Map<String, String> history) {
+    public void setHistory(List<Map<String, Object>> history) {
         this.history = history;
     }
 
-    public Map<String, String> getRootfs() {
+    public Map<String, Object> getRootfs() {
         return rootfs;
     }
 
-    public void setRootfs(Map<String, String> rootfs) {
+    public void setRootfs(Map<String, Object> rootfs) {
         this.rootfs = rootfs;
     }
-
-    
-    
 }

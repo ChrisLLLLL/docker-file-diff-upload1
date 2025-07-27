@@ -3,6 +3,7 @@ package com.icbc.sd.tmss.docker.diff.parse;
 import com.icbc.sd.tmss.docker.diff.model.DockerImage;
 import com.icbc.sd.tmss.docker.diff.model.DockerLayer;
 import com.icbc.sd.tmss.docker.diff.model.DockerManifest;
+import com.icbc.sd.tmss.docker.diff.model.DockerConfig;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.apache.commons.compress.archivers.tar.TarArchiveEntry;
@@ -15,6 +16,7 @@ import org.slf4j.LoggerFactory;
 import java.io.*;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 解析Docker镜像tar包的工具类
@@ -359,7 +361,52 @@ public class DockerImageParser {
     private static void parseConfig(File configFile, DockerImage dockerImage) throws IOException {
         JsonNode rootNode = objectMapper.readTree(configFile);
         
-        // 如果配置有历史记录，可以用于设置层的父子关系
+        // 创建DockerConfig对象
+        DockerConfig dockerConfig = new DockerConfig();
+        
+        // 解析created字段
+        if (rootNode.has("created")) {
+            dockerConfig.setCreated(rootNode.get("created").asText());
+        }
+        
+        // 解析architecture字段
+        if (rootNode.has("architecture")) {
+            dockerConfig.setArchitecture(rootNode.get("architecture").asText());
+        }
+        
+        // 解析os字段
+        if (rootNode.has("os")) {
+            dockerConfig.setOs(rootNode.get("os").asText());
+        }
+        
+        // 解析config对象
+        if (rootNode.has("config")) {
+            JsonNode configNode = rootNode.get("config");
+            @SuppressWarnings("unchecked")
+            Map<String, Object> configMap = objectMapper.convertValue(configNode, Map.class);
+            dockerConfig.setConfig(configMap);
+        }
+        
+        // 解析history数组
+        if (rootNode.has("history") && rootNode.get("history").isArray()) {
+            JsonNode historyNode = rootNode.get("history");
+            @SuppressWarnings("unchecked")
+            List<Map<String, Object>> historyList = objectMapper.convertValue(historyNode, List.class);
+            dockerConfig.setHistory(historyList);
+        }
+        
+        // 解析rootfs对象
+        if (rootNode.has("rootfs")) {
+            JsonNode rootfsNode = rootNode.get("rootfs");
+            @SuppressWarnings("unchecked")
+            Map<String, Object> rootfsMap = objectMapper.convertValue(rootfsNode, Map.class);
+            dockerConfig.setRootfs(rootfsMap);
+        }
+        
+        // 将DockerConfig对象设置到DockerImage中
+        dockerImage.setDockerConfig(dockerConfig);
+        
+        // 如果配置有历史记录，可以用于设置层的父子关系（保留原有逻辑）
         if (rootNode.has("history") && rootNode.get("history").isArray()) {
             // 处理历史记录...
         }
