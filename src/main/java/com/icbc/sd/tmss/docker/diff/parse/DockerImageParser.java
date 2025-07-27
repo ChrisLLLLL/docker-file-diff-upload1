@@ -168,12 +168,10 @@ public class DockerImageParser {
                 if (manifestNode.has("RepoTags") && manifestNode.get("RepoTags").isArray()) {
                     JsonNode repoTags = manifestNode.get("RepoTags");
                     List<String> repositories = new ArrayList<>();
-                    List<String> repoTagsList = new ArrayList<>();
                     
                     for (JsonNode repoTag : repoTags) {
                         String repoTagStr = repoTag.asText();
                         repositories.add(repoTagStr);
-                        repoTagsList.add(repoTagStr);
                         
                         // 设置第一个作为默认的名称和标签
                         if (image.getName() == null && image.getTag() == null) {
@@ -187,7 +185,7 @@ public class DockerImageParser {
                     
                     image.setRepositories(repositories);
                     // 将解析结果写入DockerManifest对象
-                    manifest.setRepoTags(repoTagsList.toArray(new String[0]));
+                    manifest.setRepoTags(repositories.toArray(new String[0]));
                 }
                 
                 // 设置配置文件
