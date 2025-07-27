@@ -2,6 +2,7 @@ package com.icbc.sd.tmss.docker.diff.parse;
 
 import com.icbc.sd.tmss.docker.diff.model.DockerImage;
 import com.icbc.sd.tmss.docker.diff.model.DockerLayer;
+import com.icbc.sd.tmss.docker.diff.model.DockerManifest;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.apache.commons.compress.archivers.tar.TarArchiveEntry;
@@ -160,14 +161,19 @@ public class DockerImageParser {
                 DockerImage image = new DockerImage();
                 image.setManifestFile(manifestFile);
                 
+                // 创建DockerManifest对象
+                DockerManifest manifest = new DockerManifest();
+                
                 // 设置仓库信息
                 if (manifestNode.has("RepoTags") && manifestNode.get("RepoTags").isArray()) {
                     JsonNode repoTags = manifestNode.get("RepoTags");
                     List<String> repositories = new ArrayList<>();
+                    List<String> repoTagsList = new ArrayList<>();
                     
                     for (JsonNode repoTag : repoTags) {
                         String repoTagStr = repoTag.asText();
                         repositories.add(repoTagStr);
+                        repoTagsList.add(repoTagStr);
                         
                         // 设置第一个作为默认的名称和标签
                         if (image.getName() == null && image.getTag() == null) {
@@ -180,6 +186,8 @@ public class DockerImageParser {
                     }
                     
                     image.setRepositories(repositories);
+                    // 将解析结果写入DockerManifest对象
+                    manifest.setRepoTags(repoTagsList.toArray(new String[0]));
                 }
                 
                 // 设置配置文件
@@ -193,13 +201,19 @@ public class DockerImageParser {
                         }
                         parseConfig(configFile, image);
                     }
+                    // 将配置文件名写入DockerManifest对象
+                    manifest.setConfig(configFilename);
                 }
                 
                 // 处理层
                 if (manifestNode.has("Layers") && manifestNode.get("Layers").isArray()) {
                     JsonNode layersNode = manifestNode.get("Layers");
+                    List<String> layersList = new ArrayList<>();
+                    
                     for (JsonNode layerNode : layersNode) {
                         String layerPath = layerNode.asText();
+                        layersList.add(layerPath);
+                        
                         // 格式通常是: <layer-id>/layer.tar
                         int slashIndex = layerPath.indexOf("/");
                         if (slashIndex > 0) {
@@ -220,10 +234,16 @@ public class DockerImageParser {
                             }
                         }
                     }
+                    
+                    // 将层信息写入DockerManifest对象
+                    manifest.setLayers(layersList.toArray(new String[0]));
                 }
                 
                 // 链接层的父子关系
                 linkLayerParentIds(image);
+                
+                // 将DockerManifest对象设置到DockerImage中
+                image.setManifest(manifest);
                 
                 if (image.getLayers().size() > 0) {
                     images.add(image);
@@ -261,6 +281,9 @@ public class DockerImageParser {
         if (rootNode.isArray() && rootNode.size() > 0) {
             JsonNode firstManifest = rootNode.get(0);
             
+            // 创建DockerManifest对象
+            DockerManifest manifest = new DockerManifest();
+            
             // 获取仓库信息
             if (firstManifest.has("RepoTags") && firstManifest.get("RepoTags").isArray()) {
                 JsonNode repoTags = firstManifest.get("RepoTags");
@@ -281,6 +304,8 @@ public class DockerImageParser {
                 }
                 
                 dockerImage.setRepositories(repositories);
+                // 将解析结果写入DockerManifest对象
+                manifest.setRepoTags(repositories.toArray(new String[0]));
             }
             
             // 设置配置文件名称（通常就是镜像ID）
@@ -289,13 +314,19 @@ public class DockerImageParser {
                 if (configFilename.endsWith(".json")) {
                     dockerImage.setId(configFilename.substring(0, configFilename.length() - 5));
                 }
+                // 将配置文件名写入DockerManifest对象
+                manifest.setConfig(configFilename);
             }
             
             // 收集层ID
             if (firstManifest.has("Layers") && firstManifest.get("Layers").isArray()) {
                 JsonNode layersNode = firstManifest.get("Layers");
+                List<String> layersList = new ArrayList<>();
+                
                 for (JsonNode layerNode : layersNode) {
                     String layerPath = layerNode.asText();
+                    layersList.add(layerPath);
+                    
                     // 格式通常是: <layer-id>/layer.tar
                     int slashIndex = layerPath.indexOf("/");
                     if (slashIndex > 0) {
@@ -314,7 +345,13 @@ public class DockerImageParser {
                         }
                     }
                 }
+                
+                // 将层信息写入DockerManifest对象
+                manifest.setLayers(layersList.toArray(new String[0]));
             }
+            
+            // 将DockerManifest对象设置到DockerImage中
+            dockerImage.setManifest(manifest);
         }
     }
 

@@ -13,11 +13,15 @@ public class DockerImage {
     private String name;                  // 镜像名称
     private String tag;                   // 镜像标签
     private String id;                    // 镜像ID
+    
     private List<DockerLayer> layers;     // 镜像的所有层
-    private Map<String, Object> config;   // 镜像配置
     private List<String> repositories;    // 仓库信息
+    private Map<String, Object> config;   // 镜像配置
+    
     private File manifestFile;            // manifest文件
     private File configFile;              // 配置文件
+    
+    private DockerManifest manifest;      // manifest对象
 
     public DockerImage() {
         this.layers = new ArrayList<>();
@@ -95,6 +99,14 @@ public class DockerImage {
 
     public void setConfigFile(File configFile) {
         this.configFile = configFile;
+    }
+
+    public DockerManifest getManifest() {
+        return manifest;
+    }
+
+    public void setManifest(DockerManifest manifest) {
+        this.manifest = manifest;
     }
 
     @Override
