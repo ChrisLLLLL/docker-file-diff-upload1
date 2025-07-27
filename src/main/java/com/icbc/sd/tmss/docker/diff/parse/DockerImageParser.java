@@ -50,7 +50,7 @@ public class DockerImageParser {
                 }
                 
                 String entryName = entry.getName();
-                logger.debug("处理tar条目: {}", entryName);
+                logger.info("处理tar条目: {}", entryName);
                 
                 // 处理manifest.json
                 if (entryName.equals("manifest.json")) {

@@ -1,0 +1,182 @@
+{
+    "created": "1970-01-01T00:00:00Z",
+    "architecture": "amd64",
+    "os": "linux",
+    "config": {
+        "Env": [
+            "PATH=/usr/local/tomcat/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+            "TOMCAT_MAJOR=8",
+            "TOMCAT_VERSION=8.5.91",
+            "LD_LIBRARY_PATH=/usr/local/tomcat/native-jni-lib",
+            "JAVA_HOME=/usr/lib/jvm/java-1.8.0-amazon-corretto",
+            "CATALINA_HOME=/usr/local/tomcat",
+            "TOMCAT_SHA512=9e6770e9c9c3b630011c0f0e320b31bb0ea3700d52247a12d544ea25f9ee4d93613ad6ccb7939f97fb05e1760978a7547eccb16352d73fa28886134ba58f3f8c",
+            "TOMCAT_NATIVE_LIBDIR=/usr/local/tomcat/native-jni-lib",
+            "LANG=C.UTF-8",
+            "GPG_KEYS=05AB33110949707C93A279E3D3EFE6B686867BA6 07E48665A34DCAFAE522E5E6266191C37C037D42 47309207D818FFD8DCD3F83F1931D684307A10A5 541FBE7D8F78B25E055DDEE13C370389288584E7 5C3C5F3E314C866292F359A8F3AD5C94A67F707E 765908099ACF92702C7D949BFA0C35EA8AA299F1 79F7026C690BAA50B92CD8B66A3AD3F4F22C4FED 9BA44C2621385CB966EBA586F72C284D731FABEE A27677289986DB50844682F8ACB77FC2E86E29AC A9C5DF4D22E99998D9875A5110C01C5A2F6059E7 DCFD35E0BF8CA7344752DE8B6FB21E8933C60243 F3A04C595DB5B6A5F1ECA43E3B7BBB100D811BBE F7DA48BB64BCB84ECBA7EE6935CD23C10D498E23"
+        ],
+        "Cmd": [
+            "catalina.sh",
+            "run"
+        ],
+        "ExposedPorts": {
+            "8080/tcp": {}
+        },
+        "Labels": {},
+        "WorkingDir": "/usr/local/tomcat",
+        "User": "",
+        "Volumes": {}
+    },
+    "history": [
+        {
+            "created": "2023-07-13T01:20:13.136665248Z",
+            "created_by": "/bin/sh -c #(nop) COPY dir:be29c71398840090bec7021ae8f2d354451564507602cf38257ad90a915b1838 in / "
+        },
+        {
+            "created": "2023-07-13T01:20:13.810752357Z",
+            "created_by": "/bin/sh -c #(nop)  CMD [\"/bin/bash\"]",
+            "empty_layer": true
+        },
+        {
+            "created": "2023-07-19T00:19:33.151735348Z",
+            "created_by": "/bin/sh -c #(nop)  ARG version=1.8.0_382.b05-1",
+            "empty_layer": true
+        },
+        {
+            "created": "2023-07-19T00:19:55.16241357Z",
+            "created_by": "|1 version=1.8.0_382.b05-1 /bin/sh -c set -eux     && export GNUPGHOME=\"$(mktemp -d)\"     && curl -fL -o corretto.key https://yum.corretto.aws/corretto.key     && gpg --batch --import corretto.key     && gpg --batch --export --armor '6DC3636DAE534049C8B94623A122542AB04F24E3' > corretto.key     && rpm --import corretto.key     && rm -r \"$GNUPGHOME\" corretto.key     && curl -fL -o /etc/yum.repos.d/corretto.repo https://yum.corretto.aws/corretto.repo     && grep -q '^gpgcheck=1' /etc/yum.repos.d/corretto.repo     && echo \"priority=9\" >> /etc/yum.repos.d/corretto.repo     && yum install -y java-1.8.0-amazon-corretto-devel-$version     && (find /usr/lib/jvm/java-1.8.0-amazon-corretto -name src.zip -delete || true)     && yum install -y fontconfig     && yum clean all"
+        },
+        {
+            "created": "2023-07-19T00:19:55.541115357Z",
+            "created_by": "/bin/sh -c #(nop)  ENV LANG=C.UTF-8",
+            "empty_layer": true
+        },
+        {
+            "created": "2023-07-19T00:19:55.623336279Z",
+            "created_by": "/bin/sh -c #(nop)  ENV JAVA_HOME=/usr/lib/jvm/java-1.8.0-amazon-corretto",
+            "empty_layer": true
+        },
+        {
+            "created": "2023-07-19T01:23:47.772261833Z",
+            "created_by": "/bin/sh -c #(nop)  ENV CATALINA_HOME=/usr/local/tomcat",
+            "empty_layer": true
+        },
+        {
+            "created": "2023-07-19T01:23:47.856640507Z",
+            "created_by": "/bin/sh -c #(nop)  ENV PATH=/usr/local/tomcat/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+            "empty_layer": true
+        },
+        {
+            "created": "2023-07-19T01:23:48.355662702Z",
+            "created_by": "/bin/sh -c mkdir -p \"$CATALINA_HOME\""
+        },
+        {
+            "created": "2023-07-19T01:23:48.440363055Z",
+            "created_by": "/bin/sh -c #(nop) WORKDIR /usr/local/tomcat",
+            "empty_layer": true
+        },
+        {
+            "created": "2023-07-19T01:23:48.521624513Z",
+            "created_by": "/bin/sh -c #(nop)  ENV TOMCAT_NATIVE_LIBDIR=/usr/local/tomcat/native-jni-lib",
+            "empty_layer": true
+        },
+        {
+            "created": "2023-07-19T01:23:48.609246285Z",
+            "created_by": "/bin/sh -c #(nop)  ENV LD_LIBRARY_PATH=/usr/local/tomcat/native-jni-lib",
+            "empty_layer": true
+        },
+        {
+            "created": "2023-07-19T01:26:42.718097659Z",
+            "created_by": "/bin/sh -c #(nop)  ENV GPG_KEYS=05AB33110949707C93A279E3D3EFE6B686867BA6 07E48665A34DCAFAE522E5E6266191C37C037D42 47309207D818FFD8DCD3F83F1931D684307A10A5 541FBE7D8F78B25E055DDEE13C370389288584E7 5C3C5F3E314C866292F359A8F3AD5C94A67F707E 765908099ACF92702C7D949BFA0C35EA8AA299F1 79F7026C690BAA50B92CD8B66A3AD3F4F22C4FED 9BA44C2621385CB966EBA586F72C284D731FABEE A27677289986DB50844682F8ACB77FC2E86E29AC A9C5DF4D22E99998D9875A5110C01C5A2F6059E7 DCFD35E0BF8CA7344752DE8B6FB21E8933C60243 F3A04C595DB5B6A5F1ECA43E3B7BBB100D811BBE F7DA48BB64BCB84ECBA7EE6935CD23C10D498E23",
+            "empty_layer": true
+        },
+        {
+            "created": "2023-07-19T01:26:42.803830966Z",
+            "created_by": "/bin/sh -c #(nop)  ENV TOMCAT_MAJOR=8",
+            "empty_layer": true
+        },
+        {
+            "created": "2023-07-19T01:26:42.887178501Z",
+            "created_by": "/bin/sh -c #(nop)  ENV TOMCAT_VERSION=8.5.91",
+            "empty_layer": true
+        },
+        {
+            "created": "2023-07-19T01:26:42.972498415Z",
+            "created_by": "/bin/sh -c #(nop)  ENV TOMCAT_SHA512=9e6770e9c9c3b630011c0f0e320b31bb0ea3700d52247a12d544ea25f9ee4d93613ad6ccb7939f97fb05e1760978a7547eccb16352d73fa28886134ba58f3f8c",
+            "empty_layer": true
+        },
+        {
+            "created": "2023-07-19T01:27:22.803736918Z",
+            "created_by": "/bin/sh -c set -eux; \t\tif ! command -v yumdb > /dev/null; then \t\tyum install -y --setopt=skip_missing_names_on_install=False yum-utils; \t\tyumdb set reason dep yum-utils; \tfi; \t_yum_install_temporary() { ( set -eu +x; \t\tlocal pkg todo=''; \t\tfor pkg; do \t\t\tif ! rpm --query \"$pkg\" > /dev/null 2>&1; then \t\t\t\ttodo=\"$todo $pkg\"; \t\t\tfi; \t\tdone; \t\tif [ -n \"$todo\" ]; then \t\t\tset -x; \t\t\tyum install -y --setopt=skip_missing_names_on_install=False $todo; \t\t\tyumdb set reason dep $todo; \t\tfi; \t) }; \t_yum_install_temporary gzip tar; \t\tddist() { \t\tlocal f=\"$1\"; shift; \t\tlocal distFile=\"$1\"; shift; \t\tlocal mvnFile=\"${1:-}\"; \t\tlocal success=; \t\tlocal distUrl=; \t\tfor distUrl in \t\t\t\"https://www.apache.org/dyn/closer.cgi?action=download&filename=$distFile\" \t\t\t\"https://downloads.apache.org/$distFile\" \t\t\t\"https://www-us.apache.org/dist/$distFile\" \t\t\t\"https://www.apache.org/dist/$distFile\" \t\t\t\"https://archive.apache.org/dist/$distFile\" \t\t\t${mvnFile:+\"https://repo1.maven.org/maven2/org/apache/tomcat/tomcat/$mvnFile\"} \t\t; do \t\t\tif curl -fL -o \"$f\" \"$distUrl\" && [ -s \"$f\" ]; then \t\t\t\tsuccess=1; \t\t\t\tbreak; \t\t\tfi; \t\tdone; \t\t[ -n \"$success\" ]; \t}; \t\tddist 'tomcat.tar.gz' \"tomcat/tomcat-$TOMCAT_MAJOR/v$TOMCAT_VERSION/bin/apache-tomcat-$TOMCAT_VERSION.tar.gz\" \"$TOMCAT_VERSION/tomcat-$TOMCAT_VERSION.tar.gz\"; \techo \"$TOMCAT_SHA512 *tomcat.tar.gz\" | sha512sum --strict --check -; \tddist 'tomcat.tar.gz.asc' \"tomcat/tomcat-$TOMCAT_MAJOR/v$TOMCAT_VERSION/bin/apache-tomcat-$TOMCAT_VERSION.tar.gz.asc\" \"$TOMCAT_VERSION/tomcat-$TOMCAT_VERSION.tar.gz.asc\"; \texport GNUPGHOME=\"$(mktemp -d)\"; \tfor key in $GPG_KEYS; do \t\tgpg --batch --keyserver keyserver.ubuntu.com --recv-keys \"$key\"; \tdone; \tgpg --batch --verify tomcat.tar.gz.asc tomcat.tar.gz; \ttar -xf tomcat.tar.gz --strip-components=1; \trm bin/*.bat; \trm tomcat.tar.gz*; \trm -rf \"$GNUPGHOME\"; \t\tmv webapps webapps.dist; \tmkdir webapps; \t\tnativeBuildDir=\"$(mktemp -d)\"; \ttar -xf bin/tomcat-native.tar.gz -C \"$nativeBuildDir\" --strip-components=1; \t_yum_install_temporary \t\tapr-devel \t\tgcc \t\tmake \t\topenssl11-devel \t; \t( \t\texport CATALINA_HOME=\"$PWD\"; \t\tcd \"$nativeBuildDir/native\"; \t\taprConfig=\"$(command -v apr-1-config)\"; \t\t./configure \t\t\t--libdir=\"$TOMCAT_NATIVE_LIBDIR\" \t\t\t--prefix=\"$CATALINA_HOME\" \t\t\t--with-apr=\"$aprConfig\" \t\t\t--with-java-home=\"$JAVA_HOME\" \t\t\t--with-ssl \t\t; \t\tnproc=\"$(nproc)\"; \t\tmake -j \"$nproc\"; \t\tmake install; \t); \trm -rf \"$nativeBuildDir\"; \trm bin/tomcat-native.tar.gz; \t\tfind \"$TOMCAT_NATIVE_LIBDIR\" -type f -executable -exec ldd '{}' ';' \t\t| awk '/=>/ && $(NF-1) != \"=>\" { print $(NF-1) }' \t\t| xargs -rt readlink -e \t\t| sort -u \t\t| xargs -rt rpm --query --whatprovides \t\t| sort -u \t\t| tee \"$TOMCAT_NATIVE_LIBDIR/.dependencies.txt\" \t\t| xargs -r yumdb set reason user \t; \t\tyum autoremove -y; \tyum clean all; \trm -rf /var/cache/yum; \t\tfind ./bin/ -name '*.sh' -exec sed -ri 's|^#!/bin/sh$|#!/usr/bin/env bash|' '{}' +; \t\tchmod -R +rX .; \tchmod 1777 logs temp work; \t\tcatalina.sh version"
+        },
+        {
+            "created": "2023-07-19T01:27:23.905757124Z",
+            "created_by": "/bin/sh -c set -eux; \tnativeLines=\"$(catalina.sh configtest 2>&1)\"; \tnativeLines=\"$(echo \"$nativeLines\" | grep 'Apache Tomcat Native')\"; \tnativeLines=\"$(echo \"$nativeLines\" | sort -u)\"; \tif ! echo \"$nativeLines\" | grep -E 'INFO: Loaded( APR based)? Apache Tomcat Native library' >&2; then \t\techo >&2 \"$nativeLines\"; \t\texit 1; \tfi"
+        },
+        {
+            "created": "2023-07-19T01:27:23.988075194Z",
+            "created_by": "/bin/sh -c #(nop)  EXPOSE 8080",
+            "empty_layer": true
+        },
+        {
+            "created": "2023-07-19T01:27:24.069441682Z",
+            "created_by": "/bin/sh -c #(nop)  CMD [\"catalina.sh\" \"run\"]",
+            "empty_layer": true
+        },
+        {
+            "created": "2023-09-15T04:33:31.791009735Z",
+            "created_by": "/bin/sh -c #(nop) COPY file:50d34080cfa99b82c75681cc57e820971fdd2c4541c16dfa2fa65ed423248fe8 in /usr/local/tomcat/ "
+        },
+        {
+            "created": "2023-10-07T10:33:32.328153502Z",
+            "created_by": "/bin/sh -c #(nop) COPY file:50d34080cfa99b82c75681cc57e820971fdd2c4541c16dfa2fa65ed423248fe8 in /usr/local/tomcat/conf/ "
+        },
+        {
+            "created": "1970-01-01T00:00:00Z",
+            "author": "Jib",
+            "created_by": "jib-maven-plugin:3.3.2",
+            "comment": "dependencies"
+        },
+        {
+            "created": "1970-01-01T00:00:00Z",
+            "author": "Jib",
+            "created_by": "jib-maven-plugin:3.3.2",
+            "comment": "snapshot dependencies"
+        },
+        {
+            "created": "1970-01-01T00:00:00Z",
+            "author": "Jib",
+            "created_by": "jib-maven-plugin:3.3.2",
+            "comment": "project dependencies"
+        },
+        {
+            "created": "1970-01-01T00:00:00Z",
+            "author": "Jib",
+            "created_by": "jib-maven-plugin:3.3.2",
+            "comment": "resources"
+        },
+        {
+            "created": "1970-01-01T00:00:00Z",
+            "author": "Jib",
+            "created_by": "jib-maven-plugin:3.3.2",
+            "comment": "classes"
+        }
+    ],
+    "rootfs": {
+        "type": "layers",
+        "diff_ids": [
+            "sha256:6042fe893e2746bb7637efe59d35909d895c9060b43950db261e692ad3dfb834",
+            "sha256:13afef491135696770ee9e6701866ee8148d65cd345bd7052d7665c28857ff9e",
+            "sha256:ccf9a0419afac6174fbb94d790d8cd4eda6b292664806f07a2f8dfa36b531ef6",
+            "sha256:ee18451c03ce4e39a73a2637adbf85a215784898fa12f1ca31b0d74fcda60747",
+            "sha256:4bbf4066e7c59f0d4573ae6b89dca5effffafeead9544b09944d1a286ecc48c6",
+            "sha256:6ee7ce893f09ec7d86131160a4a6d0322dcd1aaa75f323d2381d19223d4d549c",
+            "sha256:169dc0cb702d6940e2fe02ef3cb975ec1e968b31d639c94265aff7cebaf07878",
+            "sha256:125eed9720325311416061c15299a2e6901f35fc9e3c7ba3f5ef6bff158eb52c",
+            "sha256:81b5c28923624a85f647150b804be287e726558c48c7332899a14f17ae1cfa6f",
+            "sha256:3759e51216ca531361f59df2c598020e8ee7ecb097d069676561fc96dae44071",
+            "sha256:939d7a7b0987aa1ac379b31e1b80629719d95655a98ac93daa4012849e5a7cb3",
+            "sha256:0b901129b952f6023b3d076d4ff27c931461191f0700a8960566917bb9fce559"
+        ]
+    }
+}
