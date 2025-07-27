@@ -408,7 +408,69 @@ public class DockerImageParser {
         
         // 如果配置有历史记录，可以用于设置层的父子关系（保留原有逻辑）
         if (rootNode.has("history") && rootNode.get("history").isArray()) {
-            // 处理历史记录...
+            linkLayerParentIdsByHistory(dockerImage, rootNode);
+        }
+    }
+
+    /**
+     * 根据配置文件中的历史记录更精确地链接层的父子关系
+     */
+    private static void linkLayerParentIdsByHistory(DockerImage dockerImage, JsonNode configRootNode) throws IOException {
+        // 获取history数组
+        JsonNode historyNode = configRootNode.get("history");
+        if (!historyNode.isArray()) {
+            logger.warn("history字段不是数组，回退到简单的顺序链接");
+            linkLayerParentIds(dockerImage);
+            return;
+        }
+        
+        // 获取rootfs中的diff_ids
+        List<String> diffIds = new ArrayList<>();
+        if (configRootNode.has("rootfs") && configRootNode.get("rootfs").has("diff_ids")) {
+            JsonNode diffIdsNode = configRootNode.get("rootfs").get("diff_ids");
+            if (diffIdsNode.isArray()) {
+                for (JsonNode diffIdNode : diffIdsNode) {
+                    diffIds.add(diffIdNode.asText());
+                }
+            }
+        }
+        
+        // 过滤出非空层的历史记录（对应实际的文件系统层）
+        List<Map<String, Object>> nonEmptyHistory = new ArrayList<>();
+        for (JsonNode historyItem : historyNode) {
+            if (!historyItem.has("empty_layer") || !historyItem.get("empty_layer").asBoolean()) {
+                @SuppressWarnings("unchecked")
+                Map<String, Object> historyMap = objectMapper.convertValue(historyItem, Map.class);
+                nonEmptyHistory.add(historyMap);
+            }
+        }
+        
+        logger.info("历史记录总数: {}, 非空层数: {}, diff_ids数: {}, 实际层数: {}", 
+                historyNode.size(), nonEmptyHistory.size(), diffIds.size(), dockerImage.getLayers().size());
+        
+        List<DockerLayer> layers = dockerImage.getLayers();
+        
+        // 如果非空历史记录数量与实际层数匹配，设置详细的父子关系
+        if (nonEmptyHistory.size() == layers.size() && diffIds.size() == layers.size()) {
+            // 为每一层设置详细信息
+            for (int i = 0; i < layers.size(); i++) {
+                DockerLayer layer = layers.get(i);
+                Map<String, Object> history = nonEmptyHistory.get(i);
+                
+                // 设置父层关系（第一层没有父层）
+                if (i > 0) {
+                    layer.setParentId(layers.get(i - 1).getId());
+                }
+                
+                // 可以在这里添加更多从history中提取的信息
+                logger.debug("层 {} 对应历史记录: {}", layer.getId(), 
+                        history.getOrDefault("created_by", "unknown"));
+            }
+            
+            logger.info("根据历史记录成功设置了层的父子关系");
+        } else {
+            logger.warn("历史记录数量与层数不匹配，回退到简单的顺序链接");
+            linkLayerParentIds(dockerImage);
         }
     }
 
