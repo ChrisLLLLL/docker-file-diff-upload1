@@ -57,6 +57,7 @@ public class DockerImageDiff {
             // 导出层
             System.out.println("正在准备导出镜像层...");
             DockerLayerExporter exporter = new DockerLayerExporter(exportDir);
+            exporter.export(dockerImages);
             
         } catch (Exception e) {
             logger.error("处理Docker镜像时发生错误", e);
