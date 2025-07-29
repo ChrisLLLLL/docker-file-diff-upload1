@@ -83,14 +83,14 @@ public class DockerLayerExporter {
                 // 步骤3: 将重复的jar去掉
                 Map<String, String> jarFingerprints = removeDuplicateJars(integrationDir);
                 logger.info("处理了 {} 个JAR文件，去除重复", jarFingerprints.size());
-                
-                // 步骤4: 形成最终外发的war和一个重复jar的清单
-                File outputResult = createWarAndManifest(image, integrationDir, jarFingerprints);
-                logger.info("生成最终输出: {}", outputResult.getAbsolutePath());
-                
-                // 步骤5: 压缩上一步的输出文件，并加密
-                File finalOutput = compressAndEncrypt(outputResult);
-                logger.info("最终加密输出: {}", finalOutput.getAbsolutePath());
+//
+//                // 步骤4: 形成最终外发的war和一个重复jar的清单
+//                File outputResult = createWarAndManifest(image, integrationDir, jarFingerprints);
+//                logger.info("生成最终输出: {}", outputResult.getAbsolutePath());
+//
+//                // 步骤5: 压缩上一步的输出文件，并加密
+//                File finalOutput = compressAndEncrypt(outputResult);
+//                logger.info("最终加密输出: {}", finalOutput.getAbsolutePath());
             }
         } catch (Exception e) {
             logger.error("导出过程中发生错误", e);
@@ -1027,6 +1027,8 @@ public class DockerLayerExporter {
             jibLayers.add(dockerLayer);
         }
         
+        Collections.reverse(jibLayers);
+        
         return jibLayers;
     }
     
@@ -1073,11 +1075,13 @@ public class DockerLayerExporter {
         if (integrationDir.exists()) {
             FileUtils.deleteDirectory(integrationDir);
         }
+        
         integrationDir.mkdirs();
         
         logger.info("开始整合 {} 个层到目录: {}", jibLayers.size(), integrationDir.getAbsolutePath());
         
         for (DockerLayer layer : jibLayers) {
+            logger.info("整合层：" + layer.getId());
             extractLayerToDirectory(layer, integrationDir);
         }
         
@@ -1096,6 +1100,8 @@ public class DockerLayerExporter {
                 if (!tarInput.canReadEntryData(entry) || entry.isDirectory()) {
                     continue;
                 }
+                
+                logger.info("提取应用层tar条目：" + entry.getName());
                 
                 File outputFile = new File(targetDir, entry.getName());
                 File parent = outputFile.getParentFile();
