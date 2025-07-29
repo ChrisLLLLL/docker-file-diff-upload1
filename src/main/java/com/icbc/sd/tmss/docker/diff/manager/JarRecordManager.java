@@ -46,8 +46,8 @@ public class JarRecordManager {
     public JarRecordManager(File baseDir) {
         this.baseDir = baseDir;
         this.jarsDir = new File(baseDir, "jars");
-        this.tempDir = new File(new File(baseDir, "temps"), "jars");
-        this.versionsDir = new File(baseDir, "jar_versions");
+        this.tempDir = new File(new File(baseDir, "temp"), "jars");
+        this.versionsDir = new File(baseDir, "versions");
         this.currentVersionFile = new File(baseDir, "current_jar_version");
         initializeDirectories();
         loadCurrentVersion();
