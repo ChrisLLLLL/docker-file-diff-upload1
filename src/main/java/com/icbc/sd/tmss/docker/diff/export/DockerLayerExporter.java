@@ -240,7 +240,7 @@ public class DockerLayerExporter {
             } else {
                 // 记录jar的指纹和路径
                 String relativePath = jarRecordManager.copyToPublicDir(jarFile, fingerprint);
-                jarFingerprints.put(fingerprint, relativePath);
+                jarFingerprints.put(jarFile.getName(), relativePath);
             }
         }
         
