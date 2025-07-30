@@ -16,7 +16,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.*;
-import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.text.SimpleDateFormat;
@@ -240,7 +239,7 @@ public class DockerLayerExporter {
                 jarFile.delete();
             } else {
                 // 记录jar的指纹和路径
-                String relativePath = integrationDir.toURI().relativize(jarFile.toURI()).getPath();
+                String relativePath = jarRecordManager.copyToPublicDir(jarFile, fingerprint);
                 jarFingerprints.put(fingerprint, relativePath);
             }
         }

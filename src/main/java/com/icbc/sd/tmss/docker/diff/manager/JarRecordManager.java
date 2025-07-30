@@ -204,7 +204,7 @@ public class JarRecordManager {
                 
                 // 处理JAR文件
                 jarFingerprints.put(fingerprint, entryName);
-               
+                
                 
             }
         }
@@ -342,6 +342,16 @@ public class JarRecordManager {
             
             objectMapper.writeValue(versionFile, versionRecord);
             logger.info("已保存JAR记录到版本 {}", currentVersion);
+        }
+    }
+    
+    public String copyToPublicDir(File jarFile, String fingerprint) {
+        try {
+            File newJarFile = new File(jarsDir, fingerprint + ".jar");
+            FileUtils.copyFile(jarFile, newJarFile);
+            return newJarFile.getAbsolutePath();
+        } catch (IOException e) {
+            throw new RuntimeException(e);
         }
     }
     
