@@ -20,9 +20,9 @@ public class DockerImageDiff {
             
             System.out.println("===== 司库系统增量发版工具=====");
             
-            String WORK_DIR = "/Users/shiqimeng/Downloads/docker-file-diff-record";
+            String WORK_DIR = "C:/Users/69037/Desktop/镜像/docker-file11";
             
-            String imageTarPath = "/Users/shiqimeng/Downloads/2025.5.30.tar.gz";
+            String imageTarPath = "C:/Users/69037/Desktop/镜像/2025.5.27.tar.gz";
             
             // 创建工作目录
             File workDir = new File(WORK_DIR, "temp");
