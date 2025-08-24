@@ -41,7 +41,7 @@ public class LayerRecordManager {
     public LayerRecordManager(File dir) {
         // 如果是目录，使用新的API
         this.baseDir = dir;
-        this.layersDir = new File(baseDir, "layers");
+//        this.layersDir = new File(baseDir, "layers");
         this.versionsDir = new File(baseDir, "versions");
         this.currentVersionFile = new File(baseDir, "current_version");
         initializeDirectories();
@@ -57,9 +57,9 @@ public class LayerRecordManager {
             if (!baseDir.exists()) {
                 baseDir.mkdirs();
             }
-            if (!layersDir.exists()) {
-                layersDir.mkdirs();
-            }
+//            if (!layersDir.exists()) {
+//                layersDir.mkdirs();
+//            }
             if (!versionsDir.exists()) {
                 versionsDir.mkdirs();
             }
