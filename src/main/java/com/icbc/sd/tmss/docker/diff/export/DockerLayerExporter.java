@@ -55,7 +55,7 @@ public class DockerLayerExporter {
      */
     public DockerLayerExporter(File exportDir, boolean requireWebAppStructure, String alternativeWarSourceDir) {
         this.exportDir = exportDir;
-        this.localRecordManager = new LayerRecordManager(exportDir);
+//        this.localRecordManager = new LayerRecordManager(exportDir);
         this.jarRecordManager = new JarRecordManager(exportDir);
         this.requireWebAppStructure = requireWebAppStructure;
         this.alternativeWarSourceDir = alternativeWarSourceDir;
@@ -210,14 +210,16 @@ public class DockerLayerExporter {
      */
     private VersionInfo processJarsWithVersionControl(File integrationDir, DockerImage image) throws IOException {
         // 为每个镜像创建独立的版本目录
-        String imageIdentifier = image.getName().replace('/', '_') + "-" + image.getTag();
-        File imageVersionDir = new File(versionHistoryDir, imageIdentifier);
-        if (!imageVersionDir.exists()) {
-            imageVersionDir.mkdirs();
-        }
+//        String imageIdentifier = image.getName().replace('/', '_') + "-" + image.getTag();
+//        File imageVersionDir = new File(versionHistoryDir, imageIdentifier);
+//        if (!imageVersionDir.exists()) {
+//            imageVersionDir.mkdirs();
+//        }
 
-        // 读取current_version.txt获取记录的版本号
-        File currentVersionFile = new File(imageVersionDir, "current_version.txt");
+        // 读取current_version获取记录的版本号
+//        File currentVersionFile = new File(imageVersionDir, "current_version.txt");
+        File currentVersionFile = new File(versionHistoryDir, "current_version");
+
         int previousVersion = 0;
         if (currentVersionFile.exists()) {
             try (BufferedReader reader = new BufferedReader(new FileReader(currentVersionFile))) {
@@ -226,20 +228,22 @@ public class DockerLayerExporter {
                     previousVersion = Integer.parseInt(versionStr.trim());
                 }
             } catch (NumberFormatException e) {
-                logger.warn("current_version.txt内容无效，使用默认版本0", e);
+                logger.warn("current_version内容无效，使用默认版本0", e);
                 previousVersion = 0;
             }
         }
 
         // 确定当前版本号
         int currentVersion = previousVersion + 1;
+//        logger.info("处理JAR版本控制: 镜像={}, 记录版本={}, 当前版本={}",
+//                imageIdentifier, previousVersion, currentVersion);
         logger.info("处理JAR版本控制: 镜像={}, 记录版本={}, 当前版本={}",
-                imageIdentifier, previousVersion, currentVersion);
-
+                versionHistoryDir, previousVersion, currentVersion);
         // 读取上一版本的所有JAR指纹
         Map<String, String> previousAllJarFingerprints = new HashMap<>();
         if (previousVersion > 0) {
-            previousAllJarFingerprints = loadVersionFingerprints(imageVersionDir, previousVersion);
+//            previousAllJarFingerprints = loadVersionFingerprints(imageVersionDir, previousVersion);
+            previousAllJarFingerprints = loadVersionFingerprints(versionHistoryDir, previousVersion);
             logger.info("已加载上一版本({})的所有JAR指纹，共{}条",
                     previousVersion, previousAllJarFingerprints.size());
         }
@@ -308,11 +312,13 @@ public class DockerLayerExporter {
         }
 
         // 保存当前版本的所有JAR指纹（仅路径和指纹，用于version.json）
-        saveVersionFingerprints(imageVersionDir, currentVersion, allJarFingerprints);
+//        saveVersionFingerprints(imageVersionDir, currentVersion, allJarFingerprints);
+        saveVersionFingerprints(versionHistoryDir, currentVersion, allJarFingerprints);
+
         logger.info("已保存当前版本({})的所有JAR指纹，共{}条（包含重复项）",
                 currentVersion, allJarFingerprints.size());
 
-        // 更新current_version.txt记录当前版本
+        // 更新current_version记录当前版本
         try (BufferedWriter writer = new BufferedWriter(new FileWriter(currentVersionFile))) {
             writer.write(String.valueOf(currentVersion));
         }
