@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.google.cloud.tools.jib.api.*;
 import com.google.cloud.tools.jib.api.buildplan.AbsoluteUnixPath;
+import com.icbc.sd.tmss.docker.diff.model.JarInfo;
 
 import java.io.*;
 import java.nio.file.*;
@@ -22,27 +23,6 @@ public class DockerImageMerger {
 
     // 需要移除的固定路径前缀（仅用于计算恢复JAR的路径）
     private static final String PATH_PREFIX_TO_REMOVE = "content\\usr\\local\\tomcat\\webapps\\ROOT\\";
-
-    // JAR清单信息模型类
-    private static class JarInfo {
-        private String originalPath;
-        private String fingerprint;
-        private String publicPath;
-        private String fileName;
-        private boolean isNew;
-
-        // Getters and Setters
-        public String getOriginalPath() { return originalPath; }
-        public void setOriginalPath(String originalPath) { this.originalPath = originalPath; }
-        public String getFingerprint() { return fingerprint; }
-        public void setFingerprint(String fingerprint) { this.fingerprint = fingerprint; }
-        public String getPublicPath() { return publicPath; }
-        public void setPublicPath(String publicPath) { this.publicPath = publicPath; }
-        public String getFileName() { return fileName; }
-        public void setFileName(String fileName) { this.fileName = fileName; }
-        public boolean isNew() { return isNew; }
-        public void setNew(boolean isNew) { this.isNew = isNew; }
-    }
 
     // JAR清单顶层模型类
     @JsonIgnoreProperties(ignoreUnknown = true)
