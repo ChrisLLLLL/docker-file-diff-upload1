@@ -21,14 +21,14 @@
             <artifactId>commons-io</artifactId>
             <version>2.11.0</version>
         </dependency>
-        
+
         <!-- Apache Commons Compress (用于处理tar文件) -->
         <dependency>
             <groupId>org.apache.commons</groupId>
             <artifactId>commons-compress</artifactId>
             <version>1.21</version>
         </dependency>
-        
+
         <!-- JSON处理 -->
         <dependency>
             <groupId>com.fasterxml.jackson.core</groupId>
@@ -41,7 +41,7 @@
             <artifactId>jib-core</artifactId>
             <version>0.27.3</version>
         </dependency>
-        
+
         <!-- 日志框架 -->
         <dependency>
             <groupId>org.slf4j</groupId>
@@ -53,35 +53,50 @@
             <artifactId>logback-classic</artifactId>
             <version>1.2.10</version>
         </dependency>
-        
+
     </dependencies>
 
     <build>
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-assembly-plugin</artifactId>
-                <version>3.3.0</version>
-                <configuration>
-                    <archive>
-                        <manifest>
-                            <mainClass>com.icbc.sd.tmss.docker.diff.DockerImageUploader</mainClass>
-                        </manifest>
-                    </archive>
-                    <descriptorRefs>
-                        <descriptorRef>jar-with-dependencies</descriptorRef>
-                    </descriptorRefs>
-                </configuration>
+                <artifactId>maven-shade-plugin</artifactId>
+                <version>3.5.3</version>
                 <executions>
                     <execution>
-                        <id>make-assembly</id>
+                        <id>docker-image-differ</id>
                         <phase>package</phase>
                         <goals>
-                            <goal>single</goal>
+                            <goal>shade</goal>
                         </goals>
+                        <configuration>
+                            <transformers>
+                                <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
+                                    <mainClass>com.icbc.sd.tmss.docker.diff.DockerImageDiffer</mainClass>
+                                </transformer>
+                            </transformers>
+                            <finalName>docker-image-differ</finalName>
+                        </configuration>
+                    </execution>
+
+                    <execution>
+                        <id>docker-image-merger</id>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>shade</goal>
+                        </goals>
+                        <configuration>
+                            <transformers>
+                                <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
+                                    <mainClass>com.icbc.sd.tmss.docker.diff.DockerImageMerger</mainClass>
+                                </transformer>
+                            </transformers>
+                            <finalName>docker-image-merger</finalName>
+                        </configuration>
                     </execution>
                 </executions>
             </plugin>
         </plugins>
     </build>
+
 </project> 

@@ -18,7 +18,7 @@ import java.util.zip.ZipOutputStream;
 /**
  * 镜像重构工具：完全保留原始WAR所有文件和结构，仅补充缺失JAR
  */
-public class DockerImageRebuilder {
+public class DockerImageMerger {
 
     // 需要移除的固定路径前缀（仅用于计算恢复JAR的路径）
     private static final String PATH_PREFIX_TO_REMOVE = "content\\usr\\local\\tomcat\\webapps\\ROOT\\";
@@ -511,8 +511,8 @@ public class DockerImageRebuilder {
         RegistryConfig registryConfig = null;
 
         try {
-            DockerImageRebuilder.restoreWarPackage(dedupedWarPath, manifestPath, publicJarDir, restoredWarPath);
-            DockerImageRebuilder.buildImageWithJib(restoredWarPath, localTarImagePath, targetImage, registryConfig);
+            DockerImageMerger.restoreWarPackage(dedupedWarPath, manifestPath, publicJarDir, restoredWarPath);
+            DockerImageMerger.buildImageWithJib(restoredWarPath, localTarImagePath, targetImage, registryConfig);
             System.out.println("镜像重构完成！");
         } catch (Exception e) {
             System.err.println("操作失败: " + e.getMessage());
