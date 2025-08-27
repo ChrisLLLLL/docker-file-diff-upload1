@@ -1,12 +1,10 @@
-package com.icbc.sd.tmss.docker.diff.rebuild;
+package com.icbc.sd.tmss.docker.diff;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.google.cloud.tools.jib.api.*;
 import com.google.cloud.tools.jib.api.buildplan.AbsoluteUnixPath;
-import com.google.cloud.tools.jib.registry.*;
-import com.google.cloud.tools.jib.tar.*;
 
 import java.io.*;
 import java.nio.file.*;
@@ -20,7 +18,7 @@ import java.util.zip.ZipOutputStream;
 /**
  * 镜像重构工具：完全保留原始WAR所有文件和结构，仅补充缺失JAR
  */
-public class ImageRebuilder {
+public class DockerImageRebuilder {
 
     // 需要移除的固定路径前缀（仅用于计算恢复JAR的路径）
     private static final String PATH_PREFIX_TO_REMOVE = "content\\usr\\local\\tomcat\\webapps\\ROOT\\";
@@ -513,8 +511,8 @@ public class ImageRebuilder {
         RegistryConfig registryConfig = null;
 
         try {
-            ImageRebuilder.restoreWarPackage(dedupedWarPath, manifestPath, publicJarDir, restoredWarPath);
-            ImageRebuilder.buildImageWithJib(restoredWarPath, localTarImagePath, targetImage, registryConfig);
+            DockerImageRebuilder.restoreWarPackage(dedupedWarPath, manifestPath, publicJarDir, restoredWarPath);
+            DockerImageRebuilder.buildImageWithJib(restoredWarPath, localTarImagePath, targetImage, registryConfig);
             System.out.println("镜像重构完成！");
         } catch (Exception e) {
             System.err.println("操作失败: " + e.getMessage());

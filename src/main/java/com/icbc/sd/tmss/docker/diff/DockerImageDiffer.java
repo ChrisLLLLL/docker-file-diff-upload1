@@ -10,9 +10,9 @@ import org.slf4j.LoggerFactory;
 import java.io.File;
 import java.util.List;
 
-public class DockerImageDiff {
+public class DockerImageDiffer {
     
-    private static final Logger logger = LoggerFactory.getLogger(DockerImageDiff.class);
+    private static final Logger logger = LoggerFactory.getLogger(DockerImageDiffer.class);
     private DockerImageParser parser = new DockerImageParser();
     
     public static void main(String[] args) {
