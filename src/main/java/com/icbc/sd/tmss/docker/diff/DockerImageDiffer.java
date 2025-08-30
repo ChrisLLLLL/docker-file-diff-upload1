@@ -29,9 +29,9 @@ public class DockerImageDiffer {
             }
             
             // 从配置获取路径
-            AppConfig.PathConfig pathConfig = configManager.getPathConfig();
+            AppConfig.PathConfig pathConfig = configManager.getDiffPathConfig();
             String WORK_DIR = pathConfig.getWorkDir();
-            String imageTarPath = pathConfig.getImageTarPath();
+            String imageTarPath = "/Users/shiqimeng/Downloads/2025.5.30.tar.gz";
             
             if (imageTarPath == null || imageTarPath.trim().isEmpty()) {
                 System.err.println("镜像文件路径未配置，请在配置文件中设置 paths.imageTarPath");
@@ -67,15 +67,10 @@ public class DockerImageDiffer {
                 System.out.println("- " + image.getName() + ":" + image.getTag() + " (ID: " + image.getId() + ", 层数: " + image.getLayers().size() + ")");
             }
             
-            
             // 导出层
             System.out.println("正在准备导出镜像层到文件系统");
             
-            AppConfig.ExportConfig exportConfig = configManager.getExportConfig();
-            
-            DockerLayerExporter exporter = new DockerLayerExporter(workDir,
-                    exportConfig.isRequireWebAppStructure(),
-                    exportConfig.getAlternativeWarSourceDir());
+            DockerLayerExporter exporter = new DockerLayerExporter(workDir, true, null);
             
             exporter.export(dockerImages);
             

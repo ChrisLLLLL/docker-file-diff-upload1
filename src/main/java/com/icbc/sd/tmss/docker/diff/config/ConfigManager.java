@@ -13,8 +13,7 @@ import java.util.Properties;
 
 /**
  * 配置管理器
- * 支持从多种配置文件格式读取配置，包括JSON和Properties
- * 支持外挂配置文件，可在JAR包外部进行配置
+ * 完全按照 application.json 的结构进行配置管理
  */
 public class ConfigManager {
     
@@ -173,82 +172,65 @@ public class ConfigManager {
         
         appConfig = new AppConfig();
         
-        // 路径配置
-        AppConfig.PathConfig pathConfig = new AppConfig.PathConfig();
-        pathConfig.setWorkDir(props.getProperty("paths.workDir", pathConfig.getWorkDir()));
-        pathConfig.setImageTarPath(props.getProperty("paths.imageTarPath"));
-        appConfig.setPaths(pathConfig);
+        // 差异化配置
+        AppConfig.DiffConfig diffConfig = new AppConfig.DiffConfig();
+        AppConfig.PathConfig diffPathConfig = new AppConfig.PathConfig();
+        diffPathConfig.setWorkDir(props.getProperty("diff.paths.workDir", diffPathConfig.getWorkDir()));
+        diffConfig.setPaths(diffPathConfig);
+        appConfig.setDiff(diffConfig);
         
-        // 导出配置
-        AppConfig.ExportConfig exportConfig = new AppConfig.ExportConfig();
-        exportConfig.setRequireWebAppStructure(Boolean.parseBoolean(
-                props.getProperty("export.requireWebAppStructure", "true")));
-        exportConfig.setAlternativeWarSourceDir(props.getProperty("export.alternativeWarSourceDir"));
-        exportConfig.setEnableCompression(Boolean.parseBoolean(
-                props.getProperty("export.enableCompression", "true")));
-        exportConfig.setEnableEncryption(Boolean.parseBoolean(
-                props.getProperty("export.enableEncryption", "false")));
-        exportConfig.setFilenamePattern(props.getProperty("export.filenamePattern", 
-                exportConfig.getFilenamePattern()));
-        appConfig.setExport(exportConfig);
+        // 合并配置
+        AppConfig.MergeConfig mergeConfig = new AppConfig.MergeConfig();
+        AppConfig.PathConfig mergePathConfig = new AppConfig.PathConfig();
+        mergePathConfig.setWorkDir(props.getProperty("merge.paths.workDir", mergePathConfig.getWorkDir()));
+        mergeConfig.setPaths(mergePathConfig);
+        appConfig.setMerge(mergeConfig);
         
-        // 镜像仓库配置
-        AppConfig.RegistryConfig registryConfig = new AppConfig.RegistryConfig();
-        registryConfig.setUrl(props.getProperty("registry.url"));
-        registryConfig.setUsername(props.getProperty("registry.username"));
-        registryConfig.setPassword(props.getProperty("registry.password"));
-        registryConfig.setAllowInsecure(Boolean.parseBoolean(
-                props.getProperty("registry.allowInsecure", "true")));
-        registryConfig.setTargetImage(props.getProperty("registry.targetImage"));
-        appConfig.setRegistry(registryConfig);
-        
-        // 版本控制配置
-        AppConfig.VersionConfig versionConfig = new AppConfig.VersionConfig();
-        versionConfig.setEnabled(Boolean.parseBoolean(
-                props.getProperty("version.enabled", "true")));
-        versionConfig.setMaxVersions(Integer.parseInt(
-                props.getProperty("version.maxVersions", "10")));
-        versionConfig.setAutoCleanup(Boolean.parseBoolean(
-                props.getProperty("version.autoCleanup", "true")));
-        versionConfig.setCleanupIntervalDays(Integer.parseInt(
-                props.getProperty("version.cleanupIntervalDays", "7")));
-        appConfig.setVersion(versionConfig);
-        
-        // WAR包配置
-        AppConfig.WarConfig warConfig = new AppConfig.WarConfig();
-        warConfig.setPathPrefixToRemove(props.getProperty("war.pathPrefixToRemove", 
-                warConfig.getPathPrefixToRemove()));
-        warConfig.setRestoredWarPath(props.getProperty("war.restoredWarPath"));
-        warConfig.setDedupedWarPath(props.getProperty("war.dedupedWarPath"));
-        warConfig.setManifestPath(props.getProperty("war.manifestPath"));
-        warConfig.setLocalTarImagePath(props.getProperty("war.localTarImagePath"));
-        appConfig.setWar(warConfig);
+        // 通用配置
+        AppConfig.CommonConfig commonConfig = new AppConfig.CommonConfig();
+        commonConfig.setWebAppPath(props.getProperty("common.webAppPath", commonConfig.getWebAppPath()));
+        appConfig.setCommon(commonConfig);
     }
     
     /**
      * 应用环境变量覆盖
      */
     private void applyEnvironmentVariables() {
-        // 路径配置的环境变量覆盖
-        String workDir = System.getenv("DOCKER_DIFF_WORK_DIR");
-        if (workDir != null) {
-            if (appConfig.getPaths() == null) {
-                appConfig.setPaths(new AppConfig.PathConfig());
+        // 差异化工作目录环境变量覆盖
+        String diffWorkDir = System.getenv("DOCKER_DIFF_WORK_DIR");
+        if (diffWorkDir != null) {
+            if (appConfig.getDiff() == null) {
+                appConfig.setDiff(new AppConfig.DiffConfig());
             }
-            appConfig.getPaths().setWorkDir(workDir);
-            logger.info("通过环境变量DOCKER_DIFF_WORK_DIR覆盖工作目录: {}", workDir);
+            if (appConfig.getDiff().getPaths() == null) {
+                appConfig.getDiff().setPaths(new AppConfig.PathConfig());
+            }
+            appConfig.getDiff().getPaths().setWorkDir(diffWorkDir);
+            logger.info("通过环境变量DOCKER_DIFF_WORK_DIR覆盖差异化工作目录: {}", diffWorkDir);
         }
         
-        String imageTarPath = System.getenv("DOCKER_DIFF_IMAGE_TAR_PATH");
-        if (imageTarPath != null) {
-            if (appConfig.getPaths() == null) {
-                appConfig.setPaths(new AppConfig.PathConfig());
+        // 合并工作目录环境变量覆盖
+        String mergeWorkDir = System.getenv("DOCKER_MERGE_WORK_DIR");
+        if (mergeWorkDir != null) {
+            if (appConfig.getMerge() == null) {
+                appConfig.setMerge(new AppConfig.MergeConfig());
             }
-            appConfig.getPaths().setImageTarPath(imageTarPath);
-            logger.info("通过环境变量DOCKER_DIFF_IMAGE_TAR_PATH覆盖镜像文件路径: {}", imageTarPath);
+            if (appConfig.getMerge().getPaths() == null) {
+                appConfig.getMerge().setPaths(new AppConfig.PathConfig());
+            }
+            appConfig.getMerge().getPaths().setWorkDir(mergeWorkDir);
+            logger.info("通过环境变量DOCKER_MERGE_WORK_DIR覆盖合并工作目录: {}", mergeWorkDir);
         }
         
-        // 可以继续添加更多环境变量覆盖...
+        // 通用Web应用路径环境变量覆盖
+        String webAppPath = System.getenv("DOCKER_WEBAPP_PATH");
+        if (webAppPath != null) {
+            if (appConfig.getCommon() == null) {
+                appConfig.setCommon(new AppConfig.CommonConfig());
+            }
+            appConfig.getCommon().setWebAppPath(webAppPath);
+            logger.info("通过环境变量DOCKER_WEBAPP_PATH覆盖Web应用路径: {}", webAppPath);
+        }
     }
     
     /**
@@ -257,25 +239,19 @@ public class ConfigManager {
     private void initializeDefaultConfig() {
         appConfig = new AppConfig();
         
-        // 初始化默认路径配置
-        AppConfig.PathConfig pathConfig = new AppConfig.PathConfig();
-        appConfig.setPaths(pathConfig);
+        // 初始化默认差异化配置
+        AppConfig.DiffConfig diffConfig = new AppConfig.DiffConfig();
+        diffConfig.setPaths(new AppConfig.PathConfig());
+        appConfig.setDiff(diffConfig);
         
-        // 初始化默认导出配置
-        AppConfig.ExportConfig exportConfig = new AppConfig.ExportConfig();
-        appConfig.setExport(exportConfig);
+        // 初始化默认合并配置
+        AppConfig.MergeConfig mergeConfig = new AppConfig.MergeConfig();
+        mergeConfig.setPaths(new AppConfig.PathConfig());
+        appConfig.setMerge(mergeConfig);
         
-        // 初始化默认版本控制配置
-        AppConfig.VersionConfig versionConfig = new AppConfig.VersionConfig();
-        appConfig.setVersion(versionConfig);
-        
-        // 初始化默认WAR配置
-        AppConfig.WarConfig warConfig = new AppConfig.WarConfig();
-        appConfig.setWar(warConfig);
-        
-        // 初始化默认镜像仓库配置
-        AppConfig.RegistryConfig registryConfig = new AppConfig.RegistryConfig();
-        appConfig.setRegistry(registryConfig);
+        // 初始化默认通用配置
+        AppConfig.CommonConfig commonConfig = new AppConfig.CommonConfig();
+        appConfig.setCommon(commonConfig);
     }
     
     /**
@@ -322,53 +298,55 @@ public class ConfigManager {
     }
     
     /**
-     * 获取路径配置
+     * 获取差异化配置
      */
-    public AppConfig.PathConfig getPathConfig() {
-        if (appConfig.getPaths() == null) {
-            appConfig.setPaths(new AppConfig.PathConfig());
+    public AppConfig.DiffConfig getDiffConfig() {
+        if (appConfig.getDiff() == null) {
+            appConfig.setDiff(new AppConfig.DiffConfig());
         }
-        return appConfig.getPaths();
+        return appConfig.getDiff();
     }
     
     /**
-     * 获取导出配置
+     * 获取合并配置
      */
-    public AppConfig.ExportConfig getExportConfig() {
-        if (appConfig.getExport() == null) {
-            appConfig.setExport(new AppConfig.ExportConfig());
+    public AppConfig.MergeConfig getMergeConfig() {
+        if (appConfig.getMerge() == null) {
+            appConfig.setMerge(new AppConfig.MergeConfig());
         }
-        return appConfig.getExport();
+        return appConfig.getMerge();
     }
     
     /**
-     * 获取版本控制配置
+     * 获取通用配置
      */
-    public AppConfig.VersionConfig getVersionConfig() {
-        if (appConfig.getVersion() == null) {
-            appConfig.setVersion(new AppConfig.VersionConfig());
+    public AppConfig.CommonConfig getCommonConfig() {
+        if (appConfig.getCommon() == null) {
+            appConfig.setCommon(new AppConfig.CommonConfig());
         }
-        return appConfig.getVersion();
+        return appConfig.getCommon();
     }
     
     /**
-     * 获取WAR配置
+     * 获取差异化路径配置
      */
-    public AppConfig.WarConfig getWarConfig() {
-        if (appConfig.getWar() == null) {
-            appConfig.setWar(new AppConfig.WarConfig());
+    public AppConfig.PathConfig getDiffPathConfig() {
+        AppConfig.DiffConfig diffConfig = getDiffConfig();
+        if (diffConfig.getPaths() == null) {
+            diffConfig.setPaths(new AppConfig.PathConfig());
         }
-        return appConfig.getWar();
+        return diffConfig.getPaths();
     }
     
     /**
-     * 获取镜像仓库配置
+     * 获取合并路径配置
      */
-    public AppConfig.RegistryConfig getRegistryConfig() {
-        if (appConfig.getRegistry() == null) {
-            appConfig.setRegistry(new AppConfig.RegistryConfig());
+    public AppConfig.PathConfig getMergePathConfig() {
+        AppConfig.MergeConfig mergeConfig = getMergeConfig();
+        if (mergeConfig.getPaths() == null) {
+            mergeConfig.setPaths(new AppConfig.PathConfig());
         }
-        return appConfig.getRegistry();
+        return mergeConfig.getPaths();
     }
     
     /**
@@ -376,28 +354,47 @@ public class ConfigManager {
      */
     public boolean validateConfig() {
         try {
-            AppConfig.PathConfig pathConfig = getPathConfig();
-            
-            // 验证必要的路径配置
-            if (pathConfig.getImageTarPath() == null || pathConfig.getImageTarPath().trim().isEmpty()) {
-                logger.error("镜像文件路径未配置");
+            // 验证差异化配置
+            AppConfig.PathConfig diffPathConfig = getDiffPathConfig();
+            if (diffPathConfig.getWorkDir() == null || diffPathConfig.getWorkDir().trim().isEmpty()) {
+                logger.error("差异化工作目录未配置");
                 return false;
             }
             
-            if (pathConfig.getWorkDir() == null || pathConfig.getWorkDir().trim().isEmpty()) {
-                logger.error("工作目录未配置");
-                return false;
-            }
-            
-            // 验证工作目录是否可以创建
-            File workDir = new File(pathConfig.getWorkDir());
-            if (!workDir.exists()) {
+            // 验证差异化工作目录是否可以创建
+            File diffWorkDir = new File(diffPathConfig.getWorkDir());
+            if (!diffWorkDir.exists()) {
                 try {
-                    workDir.mkdirs();
+                    diffWorkDir.mkdirs();
                 } catch (Exception e) {
-                    logger.error("无法创建工作目录: {}", pathConfig.getWorkDir());
+                    logger.error("无法创建差异化工作目录: {}", diffPathConfig.getWorkDir());
                     return false;
                 }
+            }
+            
+            // 验证合并配置
+            AppConfig.PathConfig mergePathConfig = getMergePathConfig();
+            if (mergePathConfig.getWorkDir() == null || mergePathConfig.getWorkDir().trim().isEmpty()) {
+                logger.error("合并工作目录未配置");
+                return false;
+            }
+            
+            // 验证合并工作目录是否可以创建
+            File mergeWorkDir = new File(mergePathConfig.getWorkDir());
+            if (!mergeWorkDir.exists()) {
+                try {
+                    mergeWorkDir.mkdirs();
+                } catch (Exception e) {
+                    logger.error("无法创建合并工作目录: {}", mergePathConfig.getWorkDir());
+                    return false;
+                }
+            }
+            
+            // 验证通用配置
+            AppConfig.CommonConfig commonConfig = getCommonConfig();
+            if (commonConfig.getWebAppPath() == null || commonConfig.getWebAppPath().trim().isEmpty()) {
+                logger.error("Web应用路径未配置");
+                return false;
             }
             
             logger.info("配置验证通过");

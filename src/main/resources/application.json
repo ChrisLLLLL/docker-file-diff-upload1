@@ -1,9 +1,15 @@
 {
-  "paths": {
-    "workDir": "/Users/shiqimeng/Downloads/docker-file-diff-record",
-    "imageTarPath": "/Users/shiqimeng/Downloads/2025.5.30.tar.gz"
+  "diff": {
+    "paths": {
+      "workDir": "/Users/shiqimeng/Downloads/docker-file-diff-record"
+    }
   },
-  "war": {
-    "webAppPath": "content\\usr\\local\\tomcat\\webapps\\ROOT\\",
+  "merge": {
+    "paths": {
+      "workDir": "/Users/shiqimeng/Downloads/docker-file-merge-record"
+    }
+  },
+  "common": {
+    "webAppPath": "content\\usr\\local\\tomcat\\webapps\\ROOT\\"
   }
 }
