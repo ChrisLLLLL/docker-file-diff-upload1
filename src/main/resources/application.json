@@ -1,0 +1,9 @@
+{
+  "paths": {
+    "workDir": "/Users/shiqimeng/Downloads/docker-file-diff-record",
+    "imageTarPath": "/Users/shiqimeng/Downloads/2025.5.30.tar.gz"
+  },
+  "war": {
+    "webAppPath": "content\\usr\\local\\tomcat\\webapps\\ROOT\\",
+  }
+}
