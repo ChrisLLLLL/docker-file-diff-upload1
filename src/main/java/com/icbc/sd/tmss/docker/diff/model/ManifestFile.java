@@ -2,18 +2,23 @@ package com.icbc.sd.tmss.docker.diff.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
+import java.util.List;
 import java.util.Map;
 
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class ManifestFile {
     private int version;
+    
     private long createdTime;
+    
     private int totalJarCount;
     private int duplicatedJarCount;
     private int retainedJarCount;
+    
     private String imageName;
     private String imageTag;
-    private Map<String, JarEx> duplicateJars;
+    
+    private List<JarEx> duplicateJars;
     
     public int getVersion() {
         return version;
@@ -71,11 +76,11 @@ public class ManifestFile {
         this.imageTag = imageTag;
     }
     
-    public Map<String, JarEx> getDuplicateJars() {
+    public List<JarEx> getDuplicateJars() {
         return duplicateJars;
     }
     
-    public void setDuplicateJars(Map<String, JarEx> duplicateJars) {
+    public void setDuplicateJars(List<JarEx> duplicateJars) {
         this.duplicateJars = duplicateJars;
     }
 }

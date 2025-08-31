@@ -2,19 +2,19 @@ package com.icbc.sd.tmss.docker.diff.manager;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
+import com.icbc.sd.tmss.docker.diff.model.DockerImage;
 import com.icbc.sd.tmss.docker.diff.model.Jar;
 import com.icbc.sd.tmss.docker.diff.model.JarEx;
 import com.icbc.sd.tmss.docker.diff.model.VersionRecord;
+import com.icbc.sd.tmss.docker.diff.utils.DirectoryUtil;
+import com.icbc.sd.tmss.docker.diff.utils.FingerPrintUtil;
 import org.apache.commons.io.FileUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.IOException;
 import java.nio.file.Files;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -142,15 +142,18 @@ public class JarRecordManager {
         }
     }
     
-    public void processJar(File jarFile) throws IOException {
-        String fingerprint = calculateFileFingerprint(jarFile);
+    public void processJar(File jarFile, File warRootDir, DockerImage image) throws IOException {
+        String fingerprint = FingerPrintUtil.calculateFileFingerprint(jarFile);
         
         if (hasJar(fingerprint)) {
             // 重复JAR - 移除文件但保留记录
+            
+            String relativePath = DirectoryUtil.getRelativePath(jarFile, warRootDir);
+            
             JarEx jar = new JarEx();
             jar.setFingerprint(fingerprint);
             jar.setFileName(jarFile.getName());
-            jar.setFilePath(jarFile.getPath());
+            jar.setFilePath(relativePath);
             
             duplicateJars.add(jar);
             
@@ -163,6 +166,8 @@ public class JarRecordManager {
             jar.setFileName(jarFile.getName());
             jar.setFingerprint(fingerprint);
             jar.setVersion(String.valueOf(currentVersion));
+            jar.setImageName(image.getName());
+            jar.setImageTag(image.getTag());
             
             jarRecords.put(fingerprint, jar);
             
@@ -184,7 +189,7 @@ public class JarRecordManager {
     public int getCurrentVersion() {
         return currentVersion;
     }
-   
+    
     /**
      * 保存记录
      */
@@ -212,34 +217,6 @@ public class JarRecordManager {
             return newJarFile.getAbsolutePath();
         } catch (IOException e) {
             throw new RuntimeException(e);
-        }
-    }
-    
-    /**
-     * 计算文件的SHA-256指纹
-     */
-    private String calculateFileFingerprint(File file) throws IOException {
-        try {
-            MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            try (FileInputStream fis = new FileInputStream(file)) {
-                byte[] buffer = new byte[8192];
-                int bytesRead;
-                while ((bytesRead = fis.read(buffer)) != -1) {
-                    digest.update(buffer, 0, bytesRead);
-                }
-            }
-            byte[] hash = digest.digest();
-            StringBuilder hexString = new StringBuilder();
-            for (byte b : hash) {
-                String hex = Integer.toHexString(0xff & b);
-                if (hex.length() == 1) {
-                    hexString.append('0');
-                }
-                hexString.append(hex);
-            }
-            return hexString.toString();
-        } catch (NoSuchAlgorithmException e) {
-            throw new RuntimeException("SHA-256算法不可用", e);
         }
     }
     

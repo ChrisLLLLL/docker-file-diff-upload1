@@ -31,18 +31,18 @@ public class AppConfig {
      */
     public static class DiffConfig {
         /**
-         * 路径配置
+         * 工作目录
          */
-        @JsonProperty("paths")
-        private PathConfig paths;
+        @JsonProperty("workDir")
+        private String workDir = System.getProperty("user.home") + "/docker-diff-work";
         
         // Getters and Setters
-        public PathConfig getPaths() {
-            return paths;
+        public String getWorkDir() {
+            return workDir;
         }
         
-        public void setPaths(PathConfig paths) {
-            this.paths = paths;
+        public void setWorkDir(String workDir) {
+            this.workDir = workDir;
         }
     }
     
@@ -51,18 +51,32 @@ public class AppConfig {
      */
     public static class MergeConfig {
         /**
-         * 路径配置
+         * 工作目录
          */
-        @JsonProperty("paths")
-        private PathConfig paths;
+        @JsonProperty("workDir")
+        private String workDir = System.getProperty("user.home") + "/docker-merge-work";
+        
+        /**
+         * 基础镜像
+         */
+        @JsonProperty("fromImage")
+        private String fromImage = "openjdk:8-jdk-alpine";
         
         // Getters and Setters
-        public PathConfig getPaths() {
-            return paths;
+        public String getWorkDir() {
+            return workDir;
         }
         
-        public void setPaths(PathConfig paths) {
-            this.paths = paths;
+        public void setWorkDir(String workDir) {
+            this.workDir = workDir;
+        }
+        
+        public String getFromImage() {
+            return fromImage;
+        }
+        
+        public void setFromImage(String fromImage) {
+            this.fromImage = fromImage;
         }
     }
     
@@ -83,26 +97,6 @@ public class AppConfig {
         
         public void setWebAppPath(String webAppPath) {
             this.webAppPath = webAppPath;
-        }
-    }
-    
-    /**
-     * 路径配置类
-     */
-    public static class PathConfig {
-        /**
-         * 工作目录
-         */
-        @JsonProperty("workDir")
-        private String workDir = System.getProperty("user.home") + "/docker-diff-work";
-        
-        // Getters and Setters
-        public String getWorkDir() {
-            return workDir;
-        }
-        
-        public void setWorkDir(String workDir) {
-            this.workDir = workDir;
         }
     }
     

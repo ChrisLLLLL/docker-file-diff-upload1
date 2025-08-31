@@ -174,16 +174,13 @@ public class ConfigManager {
         
         // 差异化配置
         AppConfig.DiffConfig diffConfig = new AppConfig.DiffConfig();
-        AppConfig.PathConfig diffPathConfig = new AppConfig.PathConfig();
-        diffPathConfig.setWorkDir(props.getProperty("diff.paths.workDir", diffPathConfig.getWorkDir()));
-        diffConfig.setPaths(diffPathConfig);
+        diffConfig.setWorkDir(props.getProperty("diff.workDir", diffConfig.getWorkDir()));
         appConfig.setDiff(diffConfig);
         
         // 合并配置
         AppConfig.MergeConfig mergeConfig = new AppConfig.MergeConfig();
-        AppConfig.PathConfig mergePathConfig = new AppConfig.PathConfig();
-        mergePathConfig.setWorkDir(props.getProperty("merge.paths.workDir", mergePathConfig.getWorkDir()));
-        mergeConfig.setPaths(mergePathConfig);
+        mergeConfig.setWorkDir(props.getProperty("merge.workDir", mergeConfig.getWorkDir()));
+        mergeConfig.setFromImage(props.getProperty("merge.fromImage", mergeConfig.getFromImage()));
         appConfig.setMerge(mergeConfig);
         
         // 通用配置
@@ -202,10 +199,7 @@ public class ConfigManager {
             if (appConfig.getDiff() == null) {
                 appConfig.setDiff(new AppConfig.DiffConfig());
             }
-            if (appConfig.getDiff().getPaths() == null) {
-                appConfig.getDiff().setPaths(new AppConfig.PathConfig());
-            }
-            appConfig.getDiff().getPaths().setWorkDir(diffWorkDir);
+            appConfig.getDiff().setWorkDir(diffWorkDir);
             logger.info("通过环境变量DOCKER_DIFF_WORK_DIR覆盖差异化工作目录: {}", diffWorkDir);
         }
         
@@ -215,11 +209,18 @@ public class ConfigManager {
             if (appConfig.getMerge() == null) {
                 appConfig.setMerge(new AppConfig.MergeConfig());
             }
-            if (appConfig.getMerge().getPaths() == null) {
-                appConfig.getMerge().setPaths(new AppConfig.PathConfig());
-            }
-            appConfig.getMerge().getPaths().setWorkDir(mergeWorkDir);
+            appConfig.getMerge().setWorkDir(mergeWorkDir);
             logger.info("通过环境变量DOCKER_MERGE_WORK_DIR覆盖合并工作目录: {}", mergeWorkDir);
+        }
+        
+        // 基础镜像环境变量覆盖
+        String fromImage = System.getenv("DOCKER_FROM_IMAGE");
+        if (fromImage != null) {
+            if (appConfig.getMerge() == null) {
+                appConfig.setMerge(new AppConfig.MergeConfig());
+            }
+            appConfig.getMerge().setFromImage(fromImage);
+            logger.info("通过环境变量DOCKER_FROM_IMAGE覆盖基础镜像: {}", fromImage);
         }
         
         // 通用Web应用路径环境变量覆盖
@@ -241,12 +242,10 @@ public class ConfigManager {
         
         // 初始化默认差异化配置
         AppConfig.DiffConfig diffConfig = new AppConfig.DiffConfig();
-        diffConfig.setPaths(new AppConfig.PathConfig());
         appConfig.setDiff(diffConfig);
         
         // 初始化默认合并配置
         AppConfig.MergeConfig mergeConfig = new AppConfig.MergeConfig();
-        mergeConfig.setPaths(new AppConfig.PathConfig());
         appConfig.setMerge(mergeConfig);
         
         // 初始化默认通用配置
@@ -259,27 +258,13 @@ public class ConfigManager {
      */
     private String getJarDirectory() {
         try {
-            String jarPath = ConfigManager.class.getProtectionDomain()
-                    .getCodeSource().getLocation().toURI().getPath();
+            String jarPath = ConfigManager.class.getProtectionDomain().getCodeSource().getLocation().toURI().getPath();
             File jarFile = new File(jarPath);
             return jarFile.getParent();
         } catch (Exception e) {
             logger.warn("无法获取JAR包目录，使用当前工作目录: {}", e.getMessage());
             return System.getProperty("user.dir");
         }
-    }
-    
-    /**
-     * 保存配置到外部文件
-     */
-    public void saveConfigToFile(String filePath) throws IOException {
-        File configFile = new File(filePath);
-        if (filePath.endsWith(".json")) {
-            objectMapper.writeValue(configFile, appConfig);
-        } else {
-            throw new IllegalArgumentException("目前只支持保存为JSON格式");
-        }
-        logger.info("配置已保存到文件: {}", filePath);
     }
     
     /**
@@ -328,66 +313,27 @@ public class ConfigManager {
     }
     
     /**
-     * 获取差异化路径配置
-     */
-    public AppConfig.PathConfig getDiffPathConfig() {
-        AppConfig.DiffConfig diffConfig = getDiffConfig();
-        if (diffConfig.getPaths() == null) {
-            diffConfig.setPaths(new AppConfig.PathConfig());
-        }
-        return diffConfig.getPaths();
-    }
-    
-    /**
-     * 获取合并路径配置
-     */
-    public AppConfig.PathConfig getMergePathConfig() {
-        AppConfig.MergeConfig mergeConfig = getMergeConfig();
-        if (mergeConfig.getPaths() == null) {
-            mergeConfig.setPaths(new AppConfig.PathConfig());
-        }
-        return mergeConfig.getPaths();
-    }
-    
-    /**
      * 验证配置是否有效
      */
     public boolean validateConfig() {
         try {
             // 验证差异化配置
-            AppConfig.PathConfig diffPathConfig = getDiffPathConfig();
-            if (diffPathConfig.getWorkDir() == null || diffPathConfig.getWorkDir().trim().isEmpty()) {
+            AppConfig.DiffConfig diffConfig = getDiffConfig();
+            if (diffConfig.getWorkDir() == null || diffConfig.getWorkDir().trim().isEmpty()) {
                 logger.error("差异化工作目录未配置");
                 return false;
             }
             
-            // 验证差异化工作目录是否可以创建
-            File diffWorkDir = new File(diffPathConfig.getWorkDir());
-            if (!diffWorkDir.exists()) {
-                try {
-                    diffWorkDir.mkdirs();
-                } catch (Exception e) {
-                    logger.error("无法创建差异化工作目录: {}", diffPathConfig.getWorkDir());
-                    return false;
-                }
-            }
-            
             // 验证合并配置
-            AppConfig.PathConfig mergePathConfig = getMergePathConfig();
-            if (mergePathConfig.getWorkDir() == null || mergePathConfig.getWorkDir().trim().isEmpty()) {
+            AppConfig.MergeConfig mergeConfig = getMergeConfig();
+            if (mergeConfig.getWorkDir() == null || mergeConfig.getWorkDir().trim().isEmpty()) {
                 logger.error("合并工作目录未配置");
                 return false;
             }
             
-            // 验证合并工作目录是否可以创建
-            File mergeWorkDir = new File(mergePathConfig.getWorkDir());
-            if (!mergeWorkDir.exists()) {
-                try {
-                    mergeWorkDir.mkdirs();
-                } catch (Exception e) {
-                    logger.error("无法创建合并工作目录: {}", mergePathConfig.getWorkDir());
-                    return false;
-                }
+            if (mergeConfig.getFromImage() == null || mergeConfig.getFromImage().trim().isEmpty()) {
+                logger.error("基础镜像未配置");
+                return false;
             }
             
             // 验证通用配置

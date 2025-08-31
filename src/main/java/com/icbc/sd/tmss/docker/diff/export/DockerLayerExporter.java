@@ -92,11 +92,13 @@ public class DockerLayerExporter {
                 File integrationDir = integrateLayersIntoDirectory(image, jibLayers);
                 logger.info("层文件整合到目录: {}", integrationDir.getAbsolutePath());
                 
+                File warRootDir = findWarRootDir(integrationDir);
+                
                 // 步骤3: 基于版本控制处理JAR文件
-                processJarsWithVersionControl(integrationDir, image);
+                processJarsWithVersionControl(integrationDir, warRootDir, image);
                 
                 // 步骤4: 生成WAR包和清单文件
-                File outputResult = createWarAndManifest(integrationDir, image);
+                File outputResult = createWarAndManifest(integrationDir, warRootDir, image);
                 logger.info("生成最终输出: {}", outputResult.getAbsolutePath());
             }
         } catch (Exception e) {
@@ -200,26 +202,23 @@ public class DockerLayerExporter {
     /**
      * 步骤3: 基于版本控制处理JAR文件
      */
-    private void processJarsWithVersionControl(File integrationDir, DockerImage image) throws IOException {
+    private void processJarsWithVersionControl(File integrationDir, File warRootDir, DockerImage image) throws IOException {
         // 收集当前所有JAR文件（包括重复的）
         Collection<File> jarFiles = FileUtils.listFiles(integrationDir, new String[]{"jar"}, true);
         logger.info("发现{}个JAR文件需要处理", jarFiles.size());
         
         // 处理当前发现的JAR文件
         for (File jarFile : jarFiles) {
-            jarRecordManager.processJar(jarFile);
+            jarRecordManager.processJar(jarFile, warRootDir, image);
         }
         
         jarRecordManager.saveRecords();
     }
     
-    /**
-     * 步骤4: 生成WAR包和清单文件
-     */
-    private File createWarAndManifest(File integrationDir, DockerImage image) throws IOException {
+    private File findWarRootDir(File integrationDir) {
+        // 1. 定位WAR包源目录
         File contentDir = new File(integrationDir, "content");
         
-        // 1. 定位WAR包源目录
         File warSourceDir = findWarSourceDir(contentDir);
         
         // 2. 处理WAR源目录的备选方案
@@ -232,12 +231,12 @@ public class DockerLayerExporter {
                 } else {
                     String errorMsg = "备选目录不存在或不是目录: " + alternativeWarSourceDir;
                     logger.error(errorMsg);
-                    throw new IOException(errorMsg); // 明确抛出异常，避免生成无效WAR
+                    throw new RuntimeException(errorMsg); // 明确抛出异常，避免生成无效WAR
                 }
             } else if (requireWebAppStructure) {
                 String errorMsg = "未找到标准Web应用结构且无备选目录，无法生成WAR包";
                 logger.error(errorMsg);
-                throw new IOException(errorMsg); // 严格模式下直接失败
+                throw new RuntimeException(errorMsg); // 严格模式下直接失败
             } else {
                 // 非严格模式下使用contentDir作为WAR源
                 warSourceDir = contentDir;
@@ -245,14 +244,23 @@ public class DockerLayerExporter {
             }
         }
         
-        // 3. 生成WAR文件（使用try-with-resources确保流关闭）
+        return warSourceDir;
+    }
+    
+    /**
+     * 步骤4: 生成WAR包和清单文件
+     */
+    private File createWarAndManifest(File integrationDir, File warRootDir, DockerImage image) throws IOException {
+        File contentDir = new File(integrationDir, "content");
+        
+        // 生成WAR文件（使用try-with-resources确保流关闭）
         String warFileName = image.getName().replace('/', '_') + ".war";
         File warFile = new File(integrationDir, warFileName);
         
         // 用try-with-resources自动关闭ZipOutputStream，避免流未关闭导致的文件损坏
         try (ZipOutputStream zos = new ZipOutputStream(new BufferedOutputStream(new FileOutputStream(warFile)))) {
             // 递归添加目录下的所有文件到WAR
-            addDirectoryToWar(warSourceDir, warSourceDir, zos);
+            addDirectoryToWar(warRootDir, warRootDir, zos);
             FileUtils.deleteDirectory(contentDir);
             logger.info("WAR包文件内容写入完成: {}", warFile.getAbsolutePath());
         } catch (IOException e) {

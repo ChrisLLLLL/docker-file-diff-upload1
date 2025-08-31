@@ -1,13 +1,10 @@
 {
   "diff": {
-    "paths": {
-      "workDir": "/Users/shiqimeng/Downloads/docker-file-diff-record"
-    }
+    "workDir": "/Users/shiqimeng/Downloads/docker-file-diff-record"
   },
   "merge": {
-    "paths": {
-      "workDir": "/Users/shiqimeng/Downloads/docker-file-merge-record"
-    }
+    "workDir": "/Users/shiqimeng/Downloads/docker-file-merge-record",
+    "fromImage": "openjdk:8-jdk-alpine"
   },
   "common": {
     "webAppPath": "content\\usr\\local\\tomcat\\webapps\\ROOT\\"

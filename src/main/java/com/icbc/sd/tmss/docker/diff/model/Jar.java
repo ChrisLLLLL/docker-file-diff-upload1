@@ -8,6 +8,7 @@ public class Jar {
     private String fileName;          // 文件名
     private String version;           // 引入版本号
     private String imageName;         //引入镜像名字
+    private String imageTag;         //引入镜像名字
     
     public String getFingerprint() {
         return fingerprint;
@@ -39,5 +40,13 @@ public class Jar {
     
     public void setImageName(String imageName) {
         this.imageName = imageName;
+    }
+    
+    public String getImageTag() {
+        return imageTag;
+    }
+    
+    public void setImageTag(String imageTag) {
+        this.imageTag = imageTag;
     }
 }

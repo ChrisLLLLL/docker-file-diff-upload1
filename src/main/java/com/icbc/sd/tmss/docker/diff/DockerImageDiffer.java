@@ -29,9 +29,9 @@ public class DockerImageDiffer {
             }
             
             // 从配置获取路径
-            AppConfig.PathConfig pathConfig = configManager.getDiffPathConfig();
-            String WORK_DIR = pathConfig.getWorkDir();
-            String imageTarPath = "/Users/shiqimeng/Downloads/2025.5.30.tar.gz";
+            AppConfig.DiffConfig config = configManager.getDiffConfig();
+            String WORK_DIR = config.getWorkDir();
+            String imageTarPath = "/Users/shiqimeng/Downloads/2025.4.11.tar.gz";
             
             // 创建工作目录
             File workDir = new File(WORK_DIR);
