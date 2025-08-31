@@ -43,30 +43,40 @@ public class WarFileRebuilder {
     }
     
     public File restoreWarFile(File originWarFile) {
-        // 准备临时目录
-        prepareTempDir();
+        try {
+            // 准备临时目录
+            prepareTempDir();
+            
+            //解压WarFile
+            unzipWarFile(originWarFile, tempDir);
+            
+            duplcateJarToPublic(tempDir);
+            
+            //恢复缺失的JAR（仅添加，不修改任何原始文件）
+            restoreJarFiles(tempDir);
+            
+            String imageName = manifestFile.getImageName();
+            String imagesTag = manifestFile.getImageTag();
+            
+            String timestamp = new SimpleDateFormat("yyyyMMdd_HHmmss").format(new Date());
+            
+            String targetName = (imageName + "_" + imagesTag + "_" + timestamp).replace('/', '_').replace('.', '_');
+            
+            File targetWarFile = new File(targetDir, targetName + ".war");
+            
+            //严格按原始结构打包
+            zipToWarFile(tempDir, targetWarFile);
+            
+            return targetWarFile;
+            
+        } finally {
+            try {
+                FileUtils.deleteDirectory(tempDir);
+            } catch (IOException e) {
+                throw new RuntimeException(e);
+            }
+        }
         
-        //解压WarFile
-        unzipWarFile(originWarFile, tempDir);
-        
-        duplcateJarToPublic(tempDir);
-        
-        //恢复缺失的JAR（仅添加，不修改任何原始文件）
-        restoreJarFiles(tempDir);
-        
-        String imageName = manifestFile.getImageName();
-        String imagesTag = manifestFile.getImageTag();
-        
-        String timestamp = new SimpleDateFormat("yyyyMMdd_HHmmss").format(new Date());
-        
-        String targetName = (imageName + "_" + imagesTag + "_" + timestamp).replace('/', '_').replace('.', '_');
-        
-        File targetWarFile = new File(targetDir, targetName + ".war");
-        
-        //严格按原始结构打包
-        zipToWarFile(tempDir, targetWarFile);
-        
-        return targetWarFile;
     }
     
     private void prepareTempDir() {

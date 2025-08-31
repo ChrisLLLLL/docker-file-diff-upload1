@@ -4,9 +4,9 @@
   },
   "merge": {
     "workDir": "/Users/shiqimeng/Downloads/docker-file-merge-record",
-    "fromImage": "openjdk:8-jdk-alpine"
+    "fromImage": "/Users/shiqimeng/Downloads/2025.4.11.tar.gz"
   },
   "common": {
-    "webAppPath": "content\\usr\\local\\tomcat\\webapps\\ROOT\\"
+    "webAppPath": "/usr/local/tomcat/webapps/ROOT"
   }
 }
