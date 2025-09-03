@@ -1,11 +1,11 @@
 package com.icbc.sd.tmss.docker.diff.parse;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.icbc.sd.tmss.docker.diff.model.DockerConfig;
 import com.icbc.sd.tmss.docker.diff.model.DockerImage;
 import com.icbc.sd.tmss.docker.diff.model.DockerLayer;
 import com.icbc.sd.tmss.docker.diff.model.DockerManifest;
-import com.icbc.sd.tmss.docker.diff.model.DockerConfig;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.apache.commons.compress.archivers.tar.TarArchiveEntry;
 import org.apache.commons.compress.archivers.tar.TarArchiveInputStream;
 import org.apache.commons.io.FileUtils;
@@ -29,46 +29,45 @@ public class DockerImageParser {
      * 解析Docker镜像tar文件
      *
      * @param imageTarFile Docker镜像tar文件
-     * @param workDir 工作目录，用于解压文件
+     * @param workDir      工作目录，用于解压文件
      * @return 解析后的Docker镜像对象
      * @throws IOException 如果解析过程中发生IO错误
      */
     public static DockerImage parseImageTar(File imageTarFile, File workDir) throws IOException {
         logger.info("开始解析Docker镜像: {}", imageTarFile.getAbsolutePath());
-        
+
         if (!workDir.exists()) {
             workDir.mkdirs();
         }
-        
+
         DockerImage dockerImage = new DockerImage();
-        
-        try (TarArchiveInputStream tarInput = new TarArchiveInputStream(
-                new BufferedInputStream(new FileInputStream(imageTarFile)))) {
-            
+
+        try (TarArchiveInputStream tarInput = new TarArchiveInputStream(new BufferedInputStream(new FileInputStream(imageTarFile)))) {
+
             TarArchiveEntry entry;
             while ((entry = tarInput.getNextTarEntry()) != null) {
                 if (!tarInput.canReadEntryData(entry)) {
                     logger.warn("无法读取条目: {}", entry.getName());
                     continue;
                 }
-                
+
                 String entryName = entry.getName();
                 logger.info("处理tar条目: {}", entryName);
-                
+
                 // 处理manifest.json
                 if (entryName.equals("manifest.json")) {
                     File manifestFile = new File(workDir, "manifest.json");
                     extractFile(tarInput, manifestFile);
                     dockerImage.setManifestFile(manifestFile);
                     parseManifest(manifestFile, dockerImage);
-                } 
+                }
                 // 处理配置文件(通常是<image-id>.json)
                 else if (entryName.endsWith(".json") && !entryName.equals("manifest.json")) {
                     File configFile = new File(workDir, entryName);
                     extractFile(tarInput, configFile);
                     dockerImage.setConfigFile(configFile);
                     parseConfig(configFile, dockerImage);
-                } 
+                }
                 // 处理层文件(通常是<layer-id>/layer.tar)
                 else if (entryName.endsWith("/layer.tar")) {
                     String layerId = entryName.substring(0, entryName.indexOf("/"));
@@ -76,27 +75,25 @@ public class DockerImageParser {
                     if (!layerDir.exists()) {
                         layerDir.mkdirs();
                     }
-                    
+
                     File layerTarFile = new File(layerDir, "layer.tar");
                     extractFile(tarInput, layerTarFile);
-                    
+
                     DockerLayer layer = new DockerLayer();
                     layer.setId(layerId);
                     layer.setLayerTarFile(layerTarFile);
                     layer.setSize(layerTarFile.length());
-                    
+
                     dockerImage.addLayer(layer);
                 }
             }
         }
-        
+
         // 链接层的父子关系
         linkLayerParentIds(dockerImage);
-        
-        logger.info("Docker镜像解析完成: {} ({} 层)", 
-                dockerImage.getName() + ":" + dockerImage.getTag(), 
-                dockerImage.getLayers().size());
-        
+
+        logger.info("Docker镜像解析完成: {} ({} 层)", dockerImage.getName() + ":" + dockerImage.getTag(), dockerImage.getLayers().size());
+
         return dockerImage;
     }
 
@@ -104,34 +101,33 @@ public class DockerImageParser {
      * 解析包含多个Docker镜像的tar文件
      *
      * @param imageTarFile Docker镜像tar文件
-     * @param workDir 工作目录，用于解压文件
+     * @param workDir      工作目录，用于解压文件
      * @return 解析后的Docker镜像对象列表
      * @throws IOException 如果解析过程中发生IO错误
      */
     public static List<DockerImage> parseMultiImageTar(File imageTarFile, File workDir) throws IOException {
         logger.info("开始解析Docker镜像包: {}", imageTarFile.getAbsolutePath());
-        
+
         if (!workDir.exists()) {
             workDir.mkdirs();
         }
-        
+
         // 清空工作目录
         FileUtils.cleanDirectory(workDir);
-        
+
         // 提取所有文件
-        try (TarArchiveInputStream tarInput = new TarArchiveInputStream(
-                new BufferedInputStream(new FileInputStream(imageTarFile)))) {
-            
+        try (TarArchiveInputStream tarInput = new TarArchiveInputStream(new BufferedInputStream(new FileInputStream(imageTarFile)))) {
+
             TarArchiveEntry entry;
             while ((entry = tarInput.getNextTarEntry()) != null) {
                 if (!tarInput.canReadEntryData(entry)) {
                     logger.warn("无法读取条目: {}", entry.getName());
                     continue;
                 }
-                
+
                 String entryName = entry.getName();
                 logger.debug("提取tar条目: {}", entryName);
-                
+
                 File outputFile = new File(workDir, entryName);
                 if (entry.isDirectory()) {
                     if (!outputFile.exists()) {
@@ -143,38 +139,39 @@ public class DockerImageParser {
                     if (!parent.exists()) {
                         parent.mkdirs();
                     }
-                    
+
                     extractFile(tarInput, outputFile);
                 }
             }
         }
-        
+
         // 解析manifest.json文件，获取所有镜像信息
         File manifestFile = new File(workDir, "manifest.json");
         if (!manifestFile.exists()) {
             throw new IOException("manifest.json文件不存在，无法解析镜像");
         }
-        
+
         List<DockerImage> images = new ArrayList<>();
         JsonNode rootNode = objectMapper.readTree(manifestFile);
-        
+
         if (rootNode.isArray()) {
             for (JsonNode manifestNode : rootNode) {
                 DockerImage image = new DockerImage();
                 image.setManifestFile(manifestFile);
-                
+                image.setTarFileName(imageTarFile.getName());
+
                 // 创建DockerManifest对象
                 DockerManifest manifest = new DockerManifest();
-                
+
                 // 设置仓库信息
                 if (manifestNode.has("RepoTags") && manifestNode.get("RepoTags").isArray()) {
                     JsonNode repoTags = manifestNode.get("RepoTags");
                     List<String> repositories = new ArrayList<>();
-                    
+
                     for (JsonNode repoTag : repoTags) {
                         String repoTagStr = repoTag.asText();
                         repositories.add(repoTagStr);
-                        
+
                         // 设置第一个作为默认的名称和标签
                         if (image.getName() == null && image.getTag() == null) {
                             int colonIndex = repoTagStr.lastIndexOf(":");
@@ -184,12 +181,12 @@ public class DockerImageParser {
                             }
                         }
                     }
-                    
+
                     image.setRepositories(repositories);
                     // 将解析结果写入DockerManifest对象
                     manifest.setRepoTags(repositories.toArray(new String[0]));
                 }
-                
+
                 // 设置配置文件
                 if (manifestNode.has("Config")) {
                     String configFilename = manifestNode.get("Config").asText();
@@ -204,56 +201,54 @@ public class DockerImageParser {
                     // 将配置文件名写入DockerManifest对象
                     manifest.setConfig(configFilename);
                 }
-                
+
                 // 处理层
                 if (manifestNode.has("Layers") && manifestNode.get("Layers").isArray()) {
                     JsonNode layersNode = manifestNode.get("Layers");
                     List<String> layersList = new ArrayList<>();
-                    
+
                     for (JsonNode layerNode : layersNode) {
                         String layerPath = layerNode.asText();
                         layersList.add(layerPath);
-                        
+
                         // 格式通常是: <layer-id>/layer.tar
                         int slashIndex = layerPath.indexOf("/");
                         if (slashIndex > 0) {
                             String layerId = layerPath.substring(0, slashIndex);
                             File layerDir = new File(workDir, layerId);
                             File layerTarFile = new File(layerDir, "layer.tar");
-                            
+
                             if (layerTarFile.exists()) {
                                 DockerLayer layer = new DockerLayer();
                                 layer.setId(layerId);
                                 layer.setLayerFile(layerDir);
                                 layer.setLayerTarFile(layerTarFile);
                                 layer.setSize(layerTarFile.length());
-                                
+
                                 image.addLayer(layer);
                             } else {
                                 logger.warn("层文件不存在: {}", layerTarFile.getAbsolutePath());
                             }
                         }
                     }
-                    
+
                     // 将层信息写入DockerManifest对象
                     manifest.setLayers(layersList.toArray(new String[0]));
                 }
-                
+
                 // 链接层的父子关系
                 linkLayerParentIds(image);
-                
+
                 // 将DockerManifest对象设置到DockerImage中
                 image.setManifest(manifest);
-                
+
                 if (image.getLayers().size() > 0) {
                     images.add(image);
-                    logger.info("解析到镜像: {} ({} 层)", 
-                            image.getName() + ":" + image.getTag(), 
-                            image.getLayers().size());
+                    logger.info("解析到镜像: {} ({} 层)", image.getName() + ":" + image.getTag(), image.getLayers().size());
                 }
             }
         }
-        
+
         return images;
     }
 
@@ -266,7 +261,7 @@ public class DockerImageParser {
         if (!parent.exists()) {
             parent.mkdirs();
         }
-        
+
         try (FileOutputStream fos = new FileOutputStream(outputFile)) {
             IOUtils.copy(tarInput, fos);
         }
@@ -277,22 +272,22 @@ public class DockerImageParser {
      */
     private static void parseManifest(File manifestFile, DockerImage dockerImage) throws IOException {
         JsonNode rootNode = objectMapper.readTree(manifestFile);
-        
+
         if (rootNode.isArray() && rootNode.size() > 0) {
             JsonNode firstManifest = rootNode.get(0);
-            
+
             // 创建DockerManifest对象
             DockerManifest manifest = new DockerManifest();
-            
+
             // 获取仓库信息
             if (firstManifest.has("RepoTags") && firstManifest.get("RepoTags").isArray()) {
                 JsonNode repoTags = firstManifest.get("RepoTags");
                 List<String> repositories = new ArrayList<>();
-                
+
                 for (JsonNode repoTag : repoTags) {
                     String repoTagStr = repoTag.asText();
                     repositories.add(repoTagStr);
-                    
+
                     // 设置第一个作为默认的名称和标签
                     if (dockerImage.getName() == null && dockerImage.getTag() == null) {
                         int colonIndex = repoTagStr.lastIndexOf(":");
@@ -302,12 +297,12 @@ public class DockerImageParser {
                         }
                     }
                 }
-                
+
                 dockerImage.setRepositories(repositories);
                 // 将解析结果写入DockerManifest对象
                 manifest.setRepoTags(repositories.toArray(new String[0]));
             }
-            
+
             // 设置配置文件名称（通常就是镜像ID）
             if (firstManifest.has("Config")) {
                 String configFilename = firstManifest.get("Config").asText();
@@ -317,16 +312,16 @@ public class DockerImageParser {
                 // 将配置文件名写入DockerManifest对象
                 manifest.setConfig(configFilename);
             }
-            
+
             // 收集层ID
             if (firstManifest.has("Layers") && firstManifest.get("Layers").isArray()) {
                 JsonNode layersNode = firstManifest.get("Layers");
                 List<String> layersList = new ArrayList<>();
-                
+
                 for (JsonNode layerNode : layersNode) {
                     String layerPath = layerNode.asText();
                     layersList.add(layerPath);
-                    
+
                     // 格式通常是: <layer-id>/layer.tar
                     int slashIndex = layerPath.indexOf("/");
                     if (slashIndex > 0) {
@@ -339,17 +334,17 @@ public class DockerImageParser {
                                 break;
                             }
                         }
-                        
+
                         if (!found) {
                             logger.warn("在镜像中找不到层: {}", layerId);
                         }
                     }
                 }
-                
+
                 // 将层信息写入DockerManifest对象
                 manifest.setLayers(layersList.toArray(new String[0]));
             }
-            
+
             // 将DockerManifest对象设置到DockerImage中
             dockerImage.setManifest(manifest);
         }
@@ -360,52 +355,49 @@ public class DockerImageParser {
      */
     private static void parseConfig(File configFile, DockerImage dockerImage) throws IOException {
         JsonNode rootNode = objectMapper.readTree(configFile);
-        
+
         // 创建DockerConfig对象
         DockerConfig dockerConfig = new DockerConfig();
-        
+
         // 解析created字段
         if (rootNode.has("created")) {
             dockerConfig.setCreated(rootNode.get("created").asText());
         }
-        
+
         // 解析architecture字段
         if (rootNode.has("architecture")) {
             dockerConfig.setArchitecture(rootNode.get("architecture").asText());
         }
-        
+
         // 解析os字段
         if (rootNode.has("os")) {
             dockerConfig.setOs(rootNode.get("os").asText());
         }
-        
+
         // 解析config对象
         if (rootNode.has("config")) {
             JsonNode configNode = rootNode.get("config");
-            @SuppressWarnings("unchecked")
-            Map<String, Object> configMap = objectMapper.convertValue(configNode, Map.class);
+            @SuppressWarnings("unchecked") Map<String, Object> configMap = objectMapper.convertValue(configNode, Map.class);
             dockerConfig.setConfig(configMap);
         }
-        
+
         // 解析history数组
         if (rootNode.has("history") && rootNode.get("history").isArray()) {
             JsonNode historyNode = rootNode.get("history");
-            @SuppressWarnings("unchecked")
-            List<Map<String, Object>> historyList = objectMapper.convertValue(historyNode, List.class);
+            @SuppressWarnings("unchecked") List<Map<String, Object>> historyList = objectMapper.convertValue(historyNode, List.class);
             dockerConfig.setHistory(historyList);
         }
-        
+
         // 解析rootfs对象
         if (rootNode.has("rootfs")) {
             JsonNode rootfsNode = rootNode.get("rootfs");
-            @SuppressWarnings("unchecked")
-            Map<String, Object> rootfsMap = objectMapper.convertValue(rootfsNode, Map.class);
+            @SuppressWarnings("unchecked") Map<String, Object> rootfsMap = objectMapper.convertValue(rootfsNode, Map.class);
             dockerConfig.setRootfs(rootfsMap);
         }
-        
+
         // 将DockerConfig对象设置到DockerImage中
         dockerImage.setDockerConfig(dockerConfig);
-        
+
         // 如果配置有历史记录，可以用于设置层的父子关系（保留原有逻辑）
         if (rootNode.has("history") && rootNode.get("history").isArray()) {
             linkLayerParentIdsByHistory(dockerImage, rootNode);
@@ -423,7 +415,7 @@ public class DockerImageParser {
             linkLayerParentIds(dockerImage);
             return;
         }
-        
+
         // 获取rootfs中的diff_ids
         List<String> diffIds = new ArrayList<>();
         if (configRootNode.has("rootfs") && configRootNode.get("rootfs").has("diff_ids")) {
@@ -434,39 +426,36 @@ public class DockerImageParser {
                 }
             }
         }
-        
+
         // 过滤出非空层的历史记录（对应实际的文件系统层）
         List<Map<String, Object>> nonEmptyHistory = new ArrayList<>();
         for (JsonNode historyItem : historyNode) {
             if (!historyItem.has("empty_layer") || !historyItem.get("empty_layer").asBoolean()) {
-                @SuppressWarnings("unchecked")
-                Map<String, Object> historyMap = objectMapper.convertValue(historyItem, Map.class);
+                @SuppressWarnings("unchecked") Map<String, Object> historyMap = objectMapper.convertValue(historyItem, Map.class);
                 nonEmptyHistory.add(historyMap);
             }
         }
-        
-        logger.info("历史记录总数: {}, 非空层数: {}, diff_ids数: {}, 实际层数: {}", 
-                historyNode.size(), nonEmptyHistory.size(), diffIds.size(), dockerImage.getLayers().size());
-        
+
+        logger.info("历史记录总数: {}, 非空层数: {}, diff_ids数: {}, 实际层数: {}", historyNode.size(), nonEmptyHistory.size(), diffIds.size(), dockerImage.getLayers().size());
+
         List<DockerLayer> layers = dockerImage.getLayers();
-        
+
         // 如果非空历史记录数量与实际层数匹配，设置详细的父子关系
         if (nonEmptyHistory.size() == layers.size() && diffIds.size() == layers.size()) {
             // 为每一层设置详细信息
             for (int i = 0; i < layers.size(); i++) {
                 DockerLayer layer = layers.get(i);
                 Map<String, Object> history = nonEmptyHistory.get(i);
-                
+
                 // 设置父层关系（第一层没有父层）
                 if (i > 0) {
                     layer.setParentId(layers.get(i - 1).getId());
                 }
-                
+
                 // 可以在这里添加更多从history中提取的信息
-                logger.debug("层 {} 对应历史记录: {}", layer.getId(), 
-                        history.getOrDefault("created_by", "unknown"));
+                logger.debug("层 {} 对应历史记录: {}", layer.getId(), history.getOrDefault("created_by", "unknown"));
             }
-            
+
             logger.info("根据历史记录成功设置了层的父子关系");
         } else {
             logger.warn("历史记录数量与层数不匹配，回退到简单的顺序链接");
@@ -479,7 +468,7 @@ public class DockerImageParser {
      */
     private static void linkLayerParentIds(DockerImage dockerImage) {
         List<DockerLayer> layers = dockerImage.getLayers();
-        
+
         // 如果有多个层，按顺序设置父子关系
         for (int i = 1; i < layers.size(); i++) {
             DockerLayer currentLayer = layers.get(i);

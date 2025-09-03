@@ -340,7 +340,8 @@ public class DockerLayerExporter {
         manifest.put("retainedJarCount", retainedJars.size());
         manifest.put("imageName", image.getName());
         manifest.put("imageTag", image.getTag());
-        
+        manifest.put("tarFileName", image.getTarFileName());
+
         // 当前版本的全量JAR元数据（包含JarInfo的所有字段）
         manifest.put("duplicateJars", duplicateJars);
         

@@ -13,14 +13,16 @@ public class DockerImage {
     private String name;                  // 镜像名称
     private String tag;                   // 镜像标签
     private String id;                    // 镜像ID
-    
+
+    private String tarFileName;           // 镜像tar文件名字
+
     private List<DockerLayer> layers;     // 镜像的所有层
     private List<String> repositories;    // 仓库信息
     private Map<String, Object> config;   // 镜像配置
-    
+
     private File manifestFile;            // manifest文件
     private File configFile;              // 配置文件
-    
+
     private DockerManifest manifest;      // manifest对象
     private DockerConfig dockerConfig;    // config对象
 
@@ -57,6 +59,14 @@ public class DockerImage {
 
     public List<DockerLayer> getLayers() {
         return layers;
+    }
+
+    public String getTarFileName() {
+        return tarFileName;
+    }
+
+    public void setTarFileName(String tarFileName) {
+        this.tarFileName = tarFileName;
     }
 
     public void setLayers(List<DockerLayer> layers) {
@@ -120,11 +130,6 @@ public class DockerImage {
 
     @Override
     public String toString() {
-        return "DockerImage{" +
-                "name='" + name + '\'' +
-                ", tag='" + tag + '\'' +
-                ", id='" + id + '\'' +
-                ", layersCount=" + (layers != null ? layers.size() : 0) +
-                '}';
+        return "DockerImage{" + "name='" + name + '\'' + ", tag='" + tag + '\'' + ", id='" + id + '\'' + ", layersCount=" + (layers != null ? layers.size() : 0) + '}';
     }
 } 

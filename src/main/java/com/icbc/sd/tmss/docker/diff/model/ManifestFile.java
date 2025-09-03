@@ -15,6 +15,8 @@ public class ManifestFile {
     private int duplicatedJarCount;
     private int retainedJarCount;
     
+    private String tarFileName;
+
     private String imageName;
     private String imageTag;
     
@@ -82,5 +84,13 @@ public class ManifestFile {
     
     public void setDuplicateJars(List<JarEx> duplicateJars) {
         this.duplicateJars = duplicateJars;
+    }
+
+    public String getTarFileName() {
+        return tarFileName;
+    }
+
+    public void setTarFileName(String tarFileName) {
+        this.tarFileName = tarFileName;
     }
 }
