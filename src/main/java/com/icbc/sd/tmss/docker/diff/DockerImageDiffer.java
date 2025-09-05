@@ -32,10 +32,16 @@ public class DockerImageDiffer {
                 System.exit(1);
             }
 
+            if (args.length == 0) {
+                System.err.println("未传入处理镜像路径参数");
+                System.exit(1);
+            }
+
             // 从配置获取路径
             AppConfig.DiffConfig config = configManager.getDiffConfig();
             String WORK_DIR = config.getWorkDir();
-            String imageTarPath = "/Users/shiqimeng/Downloads/2025.6.13.tar.gz";
+
+            String imageTarPath = args[0];
 
             // 创建工作目录
             File workDir = new File(WORK_DIR);
@@ -73,12 +79,13 @@ public class DockerImageDiffer {
 
             exporter.export(dockerImages);
 
+
         } catch (Exception e) {
             logger.error("处理Docker镜像时发生错误", e);
             System.err.println("错误: " + e.getMessage());
             e.printStackTrace();
         } finally {
-            if(tempDir!=null){
+            if (tempDir != null) {
                 try {
                     FileUtils.deleteDirectory(tempDir);
                 } catch (IOException e) {

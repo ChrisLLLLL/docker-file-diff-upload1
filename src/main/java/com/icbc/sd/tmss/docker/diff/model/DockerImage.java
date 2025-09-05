@@ -16,6 +16,8 @@ public class DockerImage {
 
     private String tarFileName;           // 镜像tar文件名字
 
+    private File integrationDir;           // 镜像tar文件名字
+
     private List<DockerLayer> layers;     // 镜像的所有层
     private List<String> repositories;    // 仓库信息
     private Map<String, Object> config;   // 镜像配置
@@ -67,6 +69,14 @@ public class DockerImage {
 
     public void setTarFileName(String tarFileName) {
         this.tarFileName = tarFileName;
+    }
+
+    public File getIntegrationDir() {
+        return integrationDir;
+    }
+
+    public void setIntegrationDir(File integrationDir) {
+        this.integrationDir = integrationDir;
     }
 
     public void setLayers(List<DockerLayer> layers) {
