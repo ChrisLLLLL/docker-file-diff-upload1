@@ -116,6 +116,14 @@ public class DockerLayerExporter {
         } catch (Exception e) {
             logger.error("导出过程中发生错误", e);
             throw new RuntimeException("导出失败", e);
+        }finally {
+            for(DockerImage image:dockerImages){
+                try {
+                    FileUtils.deleteDirectory(image.getIntegrationDir());
+                } catch (IOException e) {
+                    throw new RuntimeException(e);
+                }
+            }
         }
     }
 
