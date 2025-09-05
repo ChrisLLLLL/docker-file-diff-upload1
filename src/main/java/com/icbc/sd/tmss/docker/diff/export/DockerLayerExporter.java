@@ -2,6 +2,8 @@ package com.icbc.sd.tmss.docker.diff.export;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
+import com.icbc.sd.tmss.docker.diff.config.AppConfig;
+import com.icbc.sd.tmss.docker.diff.config.ConfigManager;
 import com.icbc.sd.tmss.docker.diff.manager.JarRecordManager;
 import com.icbc.sd.tmss.docker.diff.manager.LayerRecordManager;
 import com.icbc.sd.tmss.docker.diff.model.*;
@@ -13,7 +15,13 @@ import org.apache.commons.io.IOUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import javax.crypto.Cipher;
+import javax.crypto.CipherOutputStream;
+import javax.crypto.spec.IvParameterSpec;
+import javax.crypto.spec.SecretKeySpec;
 import java.io.*;
+import java.security.MessageDigest;
+import java.security.SecureRandom;
 import java.text.SimpleDateFormat;
 import java.util.*;
 import java.util.zip.GZIPOutputStream;
@@ -55,7 +63,6 @@ public class DockerLayerExporter {
 
         this.jarRecordManager = new JarRecordManager(workDir);
         this.versionHistoryDir = new File(workDir, "versions");
-
 
         this.requireWebAppStructure = requireWebAppStructure;
         this.alternativeWarSourceDir = alternativeWarSourceDir;
@@ -102,7 +109,9 @@ public class DockerLayerExporter {
                 logger.info("生成最终输出: {}", outputResult.getAbsolutePath());
             }
 
+            File targetFile = new File(exportDir, dockerImages.get(0).getTarFileName());
 
+            compressAndEncrypt(dockerImages, targetFile);
 
         } catch (Exception e) {
             logger.error("导出过程中发生错误", e);
@@ -430,46 +439,83 @@ public class DockerLayerExporter {
     /**
      * 步骤5: 压缩并加密
      */
-    private File compressAndEncrypt(File outputDir) throws IOException {
-        String dirName = outputDir.getName();
-        File compressedFile = new File(exportDir, dirName + ".tar.gz");
-
-        try (TarArchiveOutputStream tarOutput = new TarArchiveOutputStream(new GZIPOutputStream(new FileOutputStream(compressedFile)), "UTF-8")) {
+    private File compressAndEncrypt(List<DockerImage> dockerImages, File targetFile) throws IOException {
+        try (TarArchiveOutputStream tarOutput = new TarArchiveOutputStream(new GZIPOutputStream(new FileOutputStream(targetFile)), "UTF-8")) {
             tarOutput.setLongFileMode(TarArchiveOutputStream.LONGFILE_POSIX);
-            addDirectoryToTar(tarOutput, outputDir, "");
+
+            // 遍历所有源目录，将它们添加到tar.gz文件中
+            for (DockerImage image : dockerImages) {
+                if (image.getIntegrationDir() != null && image.getIntegrationDir().exists() && image.getIntegrationDir().isDirectory()) {
+                    // 使用目录名作为tar文件中的根路径
+                    addDirectoryToTar(tarOutput, image.getIntegrationDir(), image.getIntegrationDir().getName() + "/");
+                }
+            }
         }
 
-        logger.info("压缩完成: {}", compressedFile.getAbsolutePath());
+        logger.info("压缩完成: {}", targetFile.getAbsolutePath());
 
-        File encryptedFile = new File(exportDir, dirName + ".encrypted");
-        encryptFile(compressedFile, encryptedFile);
-        compressedFile.delete();
+        String fileName = targetFile.getName();
+        File encryptedFile = new File(targetFile.getParent(), fileName + ".encrypted");
+        encryptFile(targetFile, encryptedFile);
+        targetFile.delete();
 
         return encryptedFile;
     }
 
     /**
-     * 简单的文件加密
+     * 使用AES加密文件
+     * 密钥从配置文件中读取，增强安全性
      */
     private void encryptFile(File sourceFile, File targetFile) throws IOException {
-        byte[] key = "DockerLayerExporter2024".getBytes();
+        try {
+            // 从配置中获取加密密钥
+            ConfigManager manager = ConfigManager.getInstance();
+            AppConfig.DiffConfig diffConfig = manager.getDiffConfig();
 
-        try (FileInputStream fis = new FileInputStream(sourceFile); FileOutputStream fos = new FileOutputStream(targetFile)) {
+            String encryptionKey = diffConfig.getEncryptKey();
 
-            byte[] buffer = new byte[8192];
-            int bytesRead;
-            int keyIndex = 0;
+            // 生成AES密钥（使用SHA-256确保密钥长度为32字节）
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] keyBytes = digest.digest(encryptionKey.getBytes("UTF-8"));
+            SecretKeySpec secretKey = new SecretKeySpec(keyBytes, "AES");
 
-            while ((bytesRead = fis.read(buffer)) != -1) {
-                for (int i = 0; i < bytesRead; i++) {
-                    buffer[i] ^= key[keyIndex % key.length];
-                    keyIndex++;
+            // 初始化AES加密器
+            Cipher cipher = Cipher.getInstance("AES/CBC/PKCS5Padding");
+
+            // 生成随机IV（初始化向量）
+            byte[] iv = new byte[16];
+            SecureRandom.getInstanceStrong().nextBytes(iv);
+            IvParameterSpec ivSpec = new IvParameterSpec(iv);
+
+            cipher.init(Cipher.ENCRYPT_MODE, secretKey, ivSpec);
+
+            try (FileInputStream fis = new FileInputStream(sourceFile); FileOutputStream fos = new FileOutputStream(targetFile); BufferedInputStream bis = new BufferedInputStream(fis); BufferedOutputStream bos = new BufferedOutputStream(fos)) {
+
+                // 首先写入IV到文件开头，解密时需要
+                bos.write(iv);
+
+                // 使用CipherOutputStream进行流式加密
+                try (CipherOutputStream cos = new CipherOutputStream(bos, cipher)) {
+                    byte[] buffer = new byte[8192];
+                    int bytesRead;
+
+                    while ((bytesRead = bis.read(buffer)) != -1) {
+                        cos.write(buffer, 0, bytesRead);
+                    }
+                    cos.flush();
                 }
-                fos.write(buffer, 0, bytesRead);
             }
-        }
 
-        logger.info("加密完成: {}", targetFile.getAbsolutePath());
+            logger.info("AES加密完成: {}", targetFile.getAbsolutePath());
+
+        } catch (Exception e) {
+            logger.error("文件加密失败: {}", e.getMessage(), e);
+            // 删除可能生成的不完整加密文件
+            if (targetFile.exists()) {
+                FileUtils.deleteQuietly(targetFile);
+            }
+            throw new IOException("文件加密失败", e);
+        }
     }
 
 }

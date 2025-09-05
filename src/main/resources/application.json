@@ -1,10 +1,12 @@
 {
   "diff": {
-    "workDir": "/Users/shiqimeng/Downloads/docker-file-diff-record"
+    "workDir": "/Users/shiqimeng/Downloads/docker-file-diff-record",
+    "encryptKey": "!cbcSlkuNo1*&#@##$@"
   },
   "merge": {
     "workDir": "/Users/shiqimeng/Downloads/docker-file-merge-record",
-    "fromImage": "/Users/shiqimeng/Downloads/2025.4.11.tar.gz"
+    "fromImage": "/Users/shiqimeng/Downloads/2025.4.11.tar.gz",
+    "encryptKey": "!cbcSlkuNo1*&#@##$@"
   },
   "common": {
     "webAppPath": "/usr/local/tomcat/webapps/ROOT"
