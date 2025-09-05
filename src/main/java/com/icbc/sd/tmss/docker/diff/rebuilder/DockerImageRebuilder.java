@@ -19,6 +19,8 @@ public class DockerImageRebuilder {
     private ManifestFile manifestFile;
 
     private File workDir;
+    private File tempDir;
+    private File temp1Dir;
     private File targetDir;
 
     private String fromImage;
@@ -27,6 +29,8 @@ public class DockerImageRebuilder {
         this.manifestFile = manifestFile;
         this.workDir = workDir;
         this.targetDir = new File(workDir, "target");
+        this.tempDir = new File(workDir, "temp");
+        this.temp1Dir = new File(workDir, "temp1");
 
         this.fromImage = fromImage;
     }
@@ -50,8 +54,12 @@ public class DockerImageRebuilder {
             // 添加war文件层到镜像中
             builder.addLayer(Collections.singletonList(warPath), webappsPath);
 
+            String imageName = manifestFile.getImageName();
+            String imagesTag = manifestFile.getImageTag();
+            String targetName = (imageName + "_" + imagesTag).replace('/', '_').replace('.', '_');
+
             // 创建容器化器，输出到tar文件
-            Path outputPath = Paths.get(targetDir.getAbsolutePath(), manifestFile.getTarFileName());
+            Path outputPath = Paths.get(targetDir.getAbsolutePath(), targetName + ".tar.gz");
 
             TarImage image = TarImage.at(outputPath);
             image.named(manifestFile.getImageName() + ":" + manifestFile.getImageTag());
