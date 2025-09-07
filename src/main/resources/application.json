@@ -5,7 +5,7 @@
   },
   "merge": {
     "workDir": "/Users/shiqimeng/Downloads/docker-file-merge-record",
-    "fromImage": "/Users/shiqimeng/Downloads/tomcat9.0.tar.gz",
+    "fromImage": "/Users/shiqimeng/Downloads/tomcat-9.0-jdk8-corretto.tar.gz",
     "encryptKey": "!cbcSlkuNo1*&#@##$@"
   },
   "common": {
