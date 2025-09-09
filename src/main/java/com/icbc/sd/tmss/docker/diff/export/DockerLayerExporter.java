@@ -12,6 +12,7 @@ import org.apache.commons.compress.archivers.tar.TarArchiveInputStream;
 import org.apache.commons.compress.archivers.tar.TarArchiveOutputStream;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.IOUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -116,8 +117,8 @@ public class DockerLayerExporter {
         } catch (Exception e) {
             logger.error("导出过程中发生错误", e);
             throw new RuntimeException("导出失败", e);
-        }finally {
-            for(DockerImage image:dockerImages){
+        } finally {
+            for (DockerImage image : dockerImages) {
                 try {
                     FileUtils.deleteDirectory(image.getIntegrationDir());
                 } catch (IOException e) {
@@ -481,6 +482,10 @@ public class DockerLayerExporter {
             AppConfig.DiffConfig diffConfig = manager.getDiffConfig();
 
             String encryptionKey = diffConfig.getEncryptKey();
+            if (StringUtils.isBlank(encryptionKey)) {
+                System.err.println("加密秘钥未配置，请检查配置文件");
+                System.exit(-1);
+            }
 
             // 生成AES密钥（使用SHA-256确保密钥长度为32字节）
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
