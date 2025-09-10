@@ -20,10 +20,19 @@ import java.util.Map;
 
 /**
  * 解析Docker镜像tar包的工具类
+ * 支持传统Docker格式和OCI格式
  */
 public class DockerImageParser {
     private static final Logger logger = LoggerFactory.getLogger(DockerImageParser.class);
     private static final ObjectMapper objectMapper = new ObjectMapper();
+
+    /**
+     * 镜像格式类型
+     */
+    public enum ImageFormat {
+        DOCKER_LEGACY,  // 传统Docker格式 (使用manifest.json)
+        OCI            // OCI格式 (使用index.json和oci-layout)
+    }
 
     /**
      * 解析Docker镜像tar文件
@@ -45,7 +54,7 @@ public class DockerImageParser {
         try (TarArchiveInputStream tarInput = new TarArchiveInputStream(new BufferedInputStream(new FileInputStream(imageTarFile)))) {
 
             TarArchiveEntry entry;
-            while ((entry = tarInput.getNextTarEntry()) != null) {
+            while ((entry = tarInput.getNextEntry()) != null) {
                 if (!tarInput.canReadEntryData(entry)) {
                     logger.warn("无法读取条目: {}", entry.getName());
                     continue;
@@ -99,6 +108,7 @@ public class DockerImageParser {
 
     /**
      * 解析包含多个Docker镜像的tar文件
+     * 自动检测并支持Docker传统格式和OCI格式
      *
      * @param imageTarFile Docker镜像tar文件
      * @param workDir      工作目录，用于解压文件
@@ -119,7 +129,7 @@ public class DockerImageParser {
         try (TarArchiveInputStream tarInput = new TarArchiveInputStream(new BufferedInputStream(new FileInputStream(imageTarFile)))) {
 
             TarArchiveEntry entry;
-            while ((entry = tarInput.getNextTarEntry()) != null) {
+            while ((entry = tarInput.getNextEntry()) != null) {
                 if (!tarInput.canReadEntryData(entry)) {
                     logger.warn("无法读取条目: {}", entry.getName());
                     continue;
@@ -145,6 +155,62 @@ public class DockerImageParser {
             }
         }
 
+        // 检测镜像格式
+        ImageFormat format = detectImageFormat(workDir);
+        logger.info("检测到镜像格式: {}", format);
+
+        // 根据格式解析镜像
+        List<DockerImage> images;
+        switch (format) {
+            case OCI:
+                images = parseOCIImages(workDir, imageTarFile.getName());
+                break;
+            case DOCKER_LEGACY:
+            default:
+                images = parseDockerLegacyImages(workDir, imageTarFile.getName());
+                break;
+        }
+
+        return images;
+    }
+
+    /**
+     * 检测镜像格式
+     *
+     * @param workDir 工作目录
+     * @return 镜像格式类型
+     */
+    private static ImageFormat detectImageFormat(File workDir) {
+        // 检查是否存在OCI格式的标识文件
+        File ociLayoutFile = new File(workDir, "oci-layout");
+        File indexFile = new File(workDir, "index.json");
+        
+        if (ociLayoutFile.exists() && indexFile.exists()) {
+            logger.debug("检测到OCI格式标识文件: oci-layout 和 index.json");
+            return ImageFormat.OCI;
+        }
+
+        // 检查是否存在传统Docker格式的标识文件
+        File manifestFile = new File(workDir, "manifest.json");
+        if (manifestFile.exists()) {
+            logger.debug("检测到Docker传统格式标识文件: manifest.json");
+            return ImageFormat.DOCKER_LEGACY;
+        }
+
+        // 默认返回传统Docker格式
+        logger.warn("无法确定镜像格式，默认使用Docker传统格式");
+        return ImageFormat.DOCKER_LEGACY;
+    }
+
+    /**
+     * 解析传统Docker格式的镜像
+     *
+     * @param workDir 工作目录
+     * @param tarFileName tar文件名
+     * @return 解析后的Docker镜像对象列表
+     * @throws IOException 如果解析过程中发生IO错误
+     */
+    private static List<DockerImage> parseDockerLegacyImages(File workDir, String tarFileName) throws IOException {
         // 解析manifest.json文件，获取所有镜像信息
         File manifestFile = new File(workDir, "manifest.json");
         if (!manifestFile.exists()) {
@@ -158,7 +224,7 @@ public class DockerImageParser {
             for (JsonNode manifestNode : rootNode) {
                 DockerImage image = new DockerImage();
                 image.setManifestFile(manifestFile);
-                image.setTarFileName(imageTarFile.getName());
+                image.setTarFileName(tarFileName);
 
                 // 创建DockerManifest对象
                 DockerManifest manifest = new DockerManifest();
@@ -250,6 +316,183 @@ public class DockerImageParser {
         }
 
         return images;
+    }
+
+    /**
+     * 解析OCI格式的镜像
+     *
+     * @param workDir 工作目录
+     * @param tarFileName tar文件名
+     * @return 解析后的Docker镜像对象列表
+     * @throws IOException 如果解析过程中发生IO错误
+     */
+    private static List<DockerImage> parseOCIImages(File workDir, String tarFileName) throws IOException {
+        // 解析index.json文件，获取所有镜像信息
+        File indexFile = new File(workDir, "index.json");
+        if (!indexFile.exists()) {
+            throw new IOException("index.json文件不存在，无法解析OCI镜像");
+        }
+
+        List<DockerImage> images = new ArrayList<>();
+        JsonNode indexNode = objectMapper.readTree(indexFile);
+
+        // 处理index.json中的manifests数组
+        if (indexNode.has("manifests") && indexNode.get("manifests").isArray()) {
+            JsonNode manifestsArray = indexNode.get("manifests");
+
+            for (JsonNode manifestEntry : manifestsArray) {
+                if (manifestEntry.has("digest") && manifestEntry.has("mediaType")) {
+                    String digest = manifestEntry.get("digest").asText();
+                    String mediaType = manifestEntry.get("mediaType").asText();
+
+                    // 检查是否是镜像manifest（不是镜像索引）
+                    if (isImageManifest(mediaType)) {
+                        DockerImage image = parseOCIManifest(workDir, digest, manifestEntry, tarFileName);
+                        if (image != null && image.getLayers().size() > 0) {
+                            images.add(image);
+                            logger.info("解析到OCI镜像: {} ({} 层)", 
+                                image.getName() + ":" + image.getTag(), image.getLayers().size());
+                        }
+                    }
+                }
+            }
+        }
+
+        return images;
+    }
+
+    /**
+     * 检查媒体类型是否为镜像manifest
+     *
+     * @param mediaType 媒体类型
+     * @return 如果是镜像manifest返回true
+     */
+    private static boolean isImageManifest(String mediaType) {
+        return "application/vnd.oci.image.manifest.v1+json".equals(mediaType) ||
+               "application/vnd.docker.distribution.manifest.v2+json".equals(mediaType);
+    }
+
+    /**
+     * 解析OCI格式的单个镜像manifest
+     *
+     * @param workDir 工作目录
+     * @param digest manifest的摘要
+     * @param manifestEntry index.json中的manifest条目
+     * @param tarFileName tar文件名
+     * @return 解析后的Docker镜像对象
+     * @throws IOException 如果解析过程中发生IO错误
+     */
+    private static DockerImage parseOCIManifest(File workDir, String digest, 
+                                               JsonNode manifestEntry, String tarFileName) throws IOException {
+        // 从digest中提取文件路径 (格式: sha256:hash)
+        String algorithm = digest.substring(0, digest.indexOf(":"));
+        String hash = digest.substring(digest.indexOf(":") + 1);
+        
+        File blobDir = new File(workDir, "blobs" + File.separator + algorithm);
+        File manifestFile = new File(blobDir, hash);
+
+        if (!manifestFile.exists()) {
+            logger.warn("OCI manifest文件不存在: {}", manifestFile.getAbsolutePath());
+            return null;
+        }
+
+        JsonNode manifestNode = objectMapper.readTree(manifestFile);
+        DockerImage image = new DockerImage();
+        image.setTarFileName(tarFileName);
+
+        // 创建DockerManifest对象
+        DockerManifest manifest = new DockerManifest();
+
+        // 从index.json中获取仓库标签信息
+        List<String> repositories = new ArrayList<>();
+        if (manifestEntry.has("annotations")) {
+            JsonNode annotations = manifestEntry.get("annotations");
+            if (annotations.has("org.opencontainers.image.ref.name")) {
+                String refName = annotations.get("org.opencontainers.image.ref.name").asText();
+                repositories.add(refName);
+
+                // 解析名称和标签
+                int colonIndex = refName.lastIndexOf(":");
+                if (colonIndex > 0) {
+                    image.setName(refName.substring(0, colonIndex));
+                    image.setTag(refName.substring(colonIndex + 1));
+                } else {
+                    image.setName(refName);
+                    image.setTag("latest");
+                }
+            }
+        }
+
+        // 如果没有从annotations获取到标签，尝试从digest生成默认标签
+        if (repositories.isEmpty()) {
+            String defaultName = "unknown";
+            String defaultTag = hash.substring(0, Math.min(12, hash.length()));
+            repositories.add(defaultName + ":" + defaultTag);
+            image.setName(defaultName);
+            image.setTag(defaultTag);
+        }
+
+        image.setRepositories(repositories);
+        manifest.setRepoTags(repositories.toArray(new String[0]));
+
+        // 解析配置
+        if (manifestNode.has("config") && manifestNode.get("config").has("digest")) {
+            String configDigest = manifestNode.get("config").get("digest").asText();
+            String configAlgorithm = configDigest.substring(0, configDigest.indexOf(":"));
+            String configHash = configDigest.substring(configDigest.indexOf(":") + 1);
+            
+            File configBlobDir = new File(workDir, "blobs" + File.separator + configAlgorithm);
+            File configFile = new File(configBlobDir, configHash);
+
+            if (configFile.exists()) {
+                image.setConfigFile(configFile);
+                image.setId(configHash);
+                parseConfig(configFile, image);
+            }
+
+            manifest.setConfig(configDigest);
+        }
+
+        // 解析层
+        if (manifestNode.has("layers") && manifestNode.get("layers").isArray()) {
+            JsonNode layersNode = manifestNode.get("layers");
+            List<String> layersList = new ArrayList<>();
+
+            for (JsonNode layerNode : layersNode) {
+                if (layerNode.has("digest")) {
+                    String layerDigest = layerNode.get("digest").asText();
+                    layersList.add(layerDigest);
+
+                    String layerAlgorithm = layerDigest.substring(0, layerDigest.indexOf(":"));
+                    String layerHash = layerDigest.substring(layerDigest.indexOf(":") + 1);
+                    
+                    File layerBlobDir = new File(workDir, "blobs" + File.separator + layerAlgorithm);
+                    File layerFile = new File(layerBlobDir, layerHash);
+
+                    if (layerFile.exists()) {
+                        DockerLayer layer = new DockerLayer();
+                        layer.setId(layerHash);
+                        layer.setLayerFile(layerBlobDir); // OCI格式中层文件直接是blob文件
+                        layer.setLayerTarFile(layerFile);
+                        layer.setSize(layerFile.length());
+
+                        image.addLayer(layer);
+                    } else {
+                        logger.warn("OCI层文件不存在: {}", layerFile.getAbsolutePath());
+                    }
+                }
+            }
+
+            manifest.setLayers(layersList.toArray(new String[0]));
+        }
+
+        // 链接层的父子关系
+        linkLayerParentIds(image);
+
+        // 将DockerManifest对象设置到DockerImage中
+        image.setManifest(manifest);
+
+        return image;
     }
 
     /**
