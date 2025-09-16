@@ -407,17 +407,17 @@ public class DockerImageParser {
         List<String> repositories = new ArrayList<>();
         if (manifestEntry.has("annotations")) {
             JsonNode annotations = manifestEntry.get("annotations");
-            if (annotations.has("org.opencontainers.image.ref.name")) {
-                String refName = annotations.get("org.opencontainers.image.ref.name").asText();
-                repositories.add(refName);
+            if (annotations.has("io.containerd.image.name")) {
+                String imageName = annotations.get("io.containerd.image.name").asText();
+                repositories.add(imageName);
 
                 // 解析名称和标签
-                int colonIndex = refName.lastIndexOf(":");
+                int colonIndex = imageName.lastIndexOf(":");
                 if (colonIndex > 0) {
-                    image.setName(refName.substring(0, colonIndex));
-                    image.setTag(refName.substring(colonIndex + 1));
+                    image.setName(imageName.substring(0, colonIndex));
+                    image.setTag(imageName.substring(colonIndex + 1));
                 } else {
-                    image.setName(refName);
+                    image.setName(imageName);
                     image.setTag("latest");
                 }
             }
